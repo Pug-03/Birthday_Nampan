@@ -306,6 +306,15 @@ musicToggle.addEventListener("click", () => {
   else { music.play().catch(() => {}); musicOn = true; musicToggle.classList.remove("muted"); }
 });
 
+// stop the screen dimming while she makes her wish
+let wakeLock = null;
+async function keepAwake() {
+  try { if ("wakeLock" in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && wakeLock) { wakeLock = null; keepAwake(); }
+});
+
 /* ============================================================
    1. Password
    ============================================================ */
@@ -409,3 +418,288 @@ book.addEventListener("click", () => {
   }, 2900);
 });
 $("to-cake").addEventListener("click", () => startCake());
+
+/* ============================================================
+   3. The cake
+   ============================================================ */
+const cake = $("cake-el");
+const candles = [];
+(function buildCandles() {
+  const box = $("candles");
+  const colors = ["#ff8fb8", "#f7d9a0", "#ffffff", "#e7779b", "#c7a6e8"];
+  // three staggered rows (6 + 6 + 5 = 17), back rows higher so every flame shows
+  const rows = [
+    { n: 6, bottom: 24, h: 22, pos: (i) => (i + 0.5) / 6 },
+    { n: 6, bottom: 12, h: 27, pos: (i) => (i + 1) / 7 },
+    { n: 5, bottom: 0, h: 32, pos: (i) => (i + 0.5) / 5 },
+  ];
+  let k = 0;
+  rows.forEach((row, r) => {
+    for (let i = 0; i < row.n; i++) {
+      const c = document.createElement("div");
+      c.className = "candle";
+      c.style.left = row.pos(i) * 100 + "%";
+      c.style.bottom = row.bottom + "px";
+      c.style.zIndex = r + 1;
+      c.style.setProperty("--h", row.h + "px");
+      c.style.setProperty("--c", colors[k % colors.length]);
+      c.innerHTML = '<span class="halo"></span><span class="flame"></span>';
+      box.appendChild(c);
+      candles.push(c);
+      k++;
+    }
+  });
+})();
+
+let phase = "idle"; // idle → lighting → wish → blowing → done
+let replayMode = false;
+
+function startCake() {
+  phase = "idle";
+  candles.forEach((c) => c.classList.remove("lit", "out"));
+  cake.classList.remove("lit", "celebrate");
+  $("cake-stage").classList.remove("lit", "bright");
+  $("cake-title").classList.remove("write", "shimmer");
+  cake.style.setProperty("--wind", 0);
+  $("cake-over").textContent = "Make it glow";
+  $("cake-title").textContent = "Your Birthday Cake";
+  $("cake-msg").textContent = "17 little candles, one for every year of you.";
+  ["blow-btn", "mic-btn", "tap-btn", "to-letter"].forEach((id) => { $(id).hidden = true; });
+  $("blow-note").hidden = true;
+  $("wish-ring").hidden = true;
+  $("light-btn").hidden = false;
+  show("cake");
+}
+
+function sparkAt(candle) {
+  for (let i = 0; i < 6; i++) {
+    const s = document.createElement("span");
+    s.className = "spark";
+    s.style.left = "0px";
+    s.style.bottom = "100%";
+    s.style.setProperty("--sx", Math.random() * 40 - 20 + "px");
+    s.style.setProperty("--sy", -10 - Math.random() * 25 + "px");
+    candle.appendChild(s);
+    setTimeout(() => s.remove(), 650);
+  }
+}
+
+$("light-btn").addEventListener("click", async () => {
+  if (phase !== "idle") return;
+  phase = "lighting";
+  keepAwake();
+  $("light-btn").hidden = true;
+  document.body.classList.add("lights-out");
+  $("cake-over").textContent = "Lights off…";
+  $("cake-msg").textContent = "";
+  await wait(1400);
+  // sweep left → right across the rows, like a match moving over the cake
+  const order = [...candles].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left) || a.style.zIndex - b.style.zIndex);
+  for (const [i, c] of order.entries()) {
+    c.classList.add("lit");
+    sparkAt(c);
+    if (i === 2) { cake.classList.add("lit"); $("cake-stage").classList.add("lit"); }
+    await wait(130);
+  }
+  fx.embers(cake);
+  await wait(700);
+  phase = "wish";
+  $("cake-over").textContent = "Close your eyes";
+  $("cake-title").textContent = "Make a Wish";
+  $("cake-msg").textContent = "Make a wish for your 17th year, Nampan…";
+  const ring = $("wish-ring");
+  ring.hidden = false;
+  const t0 = performance.now();
+  await new Promise((done) => {
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / WISH_MS);
+      ring.style.setProperty("--p", (p * 100).toFixed(1));
+      p < 1 ? requestAnimationFrame(step) : done();
+    };
+    requestAnimationFrame(step);
+  });
+  ring.hidden = true;
+  popIn($("blow-btn"));
+});
+
+/* --- blowing: shake the phone (primary), mic or tap as backups --- */
+let motionOn = false;
+let lastHit = 0;
+let wind = 0;
+let windRaf = 0;
+let micStop = null;
+
+function setWind(v) {
+  wind = Math.max(-40, Math.min(40, v));
+  cake.style.setProperty("--wind", wind.toFixed(1));
+  if (!windRaf) {
+    const decay = () => {
+      wind *= 0.88;
+      cake.style.setProperty("--wind", wind.toFixed(1));
+      windRaf = Math.abs(wind) > 0.5 ? requestAnimationFrame(decay) : 0;
+    };
+    windRaf = requestAnimationFrame(decay);
+  }
+}
+
+function onMotion(e) {
+  if (phase !== "blowing") return;
+  let a = e.acceleration;
+  let mag;
+  if (a && a.x != null) {
+    mag = Math.hypot(a.x, a.y, a.z);
+  } else {
+    a = e.accelerationIncludingGravity;
+    if (!a || a.x == null) return;
+    mag = Math.abs(Math.hypot(a.x, a.y, a.z) - 9.81);
+  }
+  if (mag > 3) setWind((a.x || 0) * 3 + (Math.random() - 0.5) * 10);
+  const now = performance.now();
+  if (mag > 13 && now - lastHit > 160) {
+    lastHit = now;
+    blowOut(mag > 26 ? 3 : mag > 19 ? 2 : 1);
+  }
+}
+
+function showNote(text) { $("blow-note").textContent = text; $("blow-note").hidden = false; }
+
+$("blow-btn").addEventListener("click", () => {
+  if (phase !== "wish") return;
+  $("blow-btn").hidden = true;
+
+  // iPhone: permission must be requested right inside the tap
+  const D = window.DeviceMotionEvent;
+  const ask = D && typeof D.requestPermission === "function" ? D.requestPermission() : Promise.resolve(D ? "granted" : "unsupported");
+
+  phase = "blowing";
+  $("cake-over").textContent = "Now…";
+  $("cake-title").textContent = "Blow Them Out!";
+  $("cake-msg").textContent = "Shake your phone to blow out the candles!";
+
+  ask.then((state) => {
+    if (state === "granted") {
+      addEventListener("devicemotion", onMotion);
+      motionOn = true;
+      setTimeout(() => { if (phase === "blowing") popIn($("tap-btn")); }, 8000);
+    } else {
+      showNote(state === "unsupported"
+        ? "This device has no motion sensor, so blow into the mic or tap instead."
+        : "Motion access was turned off, so blow into the mic or tap instead.");
+      popIn($("mic-btn"));
+      popIn($("tap-btn"));
+    }
+  }).catch(() => {
+    showNote("Couldn't use the motion sensor. Blow into the mic or tap instead.");
+    popIn($("mic-btn"));
+    popIn($("tap-btn"));
+  });
+});
+
+$("tap-btn").addEventListener("click", () => { setWind(25); blowOut(3); });
+
+$("mic-btn").addEventListener("click", async () => {
+  $("mic-btn").hidden = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume(); // iPhone starts audio contexts suspended
+    const an = ctx.createAnalyser();
+    an.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const data = new Uint8Array(an.fftSize);
+    let raf;
+    const tick = () => {
+      an.getByteTimeDomainData(data);
+      let sum = 0;
+      for (const v of data) sum += (v - 128) * (v - 128);
+      const rms = Math.sqrt(sum / data.length);
+      if (rms > 12) setWind(rms * 0.8 * (Math.random() > 0.5 ? 1 : -1));
+      const now = performance.now();
+      if (rms > 24 && now - lastHit > 220) { lastHit = now; blowOut(1); }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    showNote("Blow gently into the bottom of your phone ♡");
+    micStop = () => { cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); ctx.close(); };
+  } catch {
+    showNote("Couldn't use the mic, so just tap to blow ♡");
+  }
+});
+
+function blowOut(n) {
+  if (phase !== "blowing") return;
+  const lit = candles.filter((c) => c.classList.contains("lit"));
+  lit.sort(() => Math.random() - 0.5).slice(0, n).forEach((c) => {
+    c.classList.remove("lit");
+    c.classList.add("out");
+    for (const extra of ["", " s2"]) {
+      const s = document.createElement("span");
+      s.className = "smoke" + extra;
+      s.style.setProperty("--sx", (wind > 0 ? 1 : -1) * (6 + Math.random() * 16) + "px");
+      c.appendChild(s);
+      setTimeout(() => s.remove(), 2600);
+    }
+  });
+  cake.classList.remove("wobble");
+  void cake.offsetWidth;
+  cake.classList.add("wobble");
+  const left = candles.filter((c) => c.classList.contains("lit")).length;
+  if (left > 0) $("cake-msg").textContent = left === 1 ? "Just one more!" : `${left} candles left… keep going!`;
+  else allOut();
+}
+
+async function allOut() {
+  phase = "done";
+  if (motionOn) { removeEventListener("devicemotion", onMotion); motionOn = false; }
+  if (micStop) { micStop(); micStop = null; }
+  ["mic-btn", "tap-btn"].forEach((id) => { $(id).hidden = true; });
+  $("blow-note").hidden = true;
+  fx.embers(null);
+  cake.classList.remove("lit");
+  $("cake-stage").classList.remove("lit");
+  $("cake-over").textContent = "";
+  $("cake-title").textContent = "";
+  $("cake-msg").textContent = "";
+
+  // a breath of darkness while the smoke curls up…
+  await wait(1300);
+
+  // …fireworks light up the dark room…
+  const shots = [[0.25, 0.2], [0.75, 0.16], [0.5, 0.1], [0.2, 0.3], [0.8, 0.28], [0.5, 0.22]];
+  shots.forEach(([x, y], i) => setTimeout(() => fx.firework(innerWidth * x, innerHeight * y), i * 330));
+  await wait(2600);
+
+  // …then the light bursts out of the cake and the room turns bright
+  const r = cake.getBoundingClientRect();
+  const bloom = $("bloom");
+  bloom.style.setProperty("--bx", r.left + r.width / 2 + "px");
+  bloom.style.setProperty("--by", r.top + r.height * 0.3 + "px");
+  bloom.classList.remove("go");
+  void bloom.offsetWidth;
+  bloom.classList.add("go");
+  document.body.classList.add("fast-room");
+  await wait(420);
+  document.body.classList.remove("lights-out");
+  setTimeout(() => document.body.classList.remove("fast-room"), 800);
+  $("cake-stage").classList.add("bright");
+  cake.classList.add("celebrate");
+  grandReveal();
+  setTimeout(() => heartBurst(120), 200);
+  fx.rain(6500);
+  setTimeout(() => { for (let i = 0; i < 5; i++) setTimeout(() => fx.firework(), i * 380); }, 1400);
+
+  const title = $("cake-title");
+  $("cake-over").textContent = "Your wish is on its way";
+  title.textContent = "Happy 17th Birthday!";
+  title.classList.add("shimmer");
+  await wait(1200);
+  $("cake-msg").textContent = "May every single wish come true, Nampan ♡";
+  await wait(2200);
+  $("to-letter").textContent = replayMode ? "Back to my letter ✉" : "One more surprise ✉";
+  popIn($("to-letter"));
+}
+
+$("to-letter").addEventListener("click", () => {
+  if (replayMode) showSealed(false);
+  else startLetter();
+});

@@ -74,6 +74,67 @@
     </div>
   </section>
 
+  <!-- ============ 3. THE CAKE ============ -->
+  <section id="cake" class="screen">
+    <header class="cake-head">
+      <p class="overline" id="cake-over">Make it glow</p>
+      <h2 class="script-title" id="cake-title">Your Birthday Cake</h2>
+    </header>
+
+    <div class="cake-stage" id="cake-stage">
+      <div class="rays" aria-hidden="true"></div>
+      <div class="cake" id="cake-el" role="img" aria-label="A grand pink three-tier birthday cake with 17 candles">
+        <div class="cake-glow"></div>
+
+        <span class="stand-base"></span>
+        <span class="stand-stem"></span>
+        <span class="stand-plate"></span>
+
+        <div class="tier t3">
+          <span class="frost"></span><span class="band"></span><span class="pearls"></span><span class="shine"></span>
+          <span class="tier-name">Nampan</span>
+        </div>
+        <span class="rim r3"></span>
+
+        <div class="tier t2">
+          <span class="frost"></span><span class="band"></span><span class="pearls"></span><span class="shine"></span>
+          <span class="medal">17</span>
+        </div>
+        <span class="rim r2"></span>
+
+        <div class="tier t1">
+          <span class="frost"></span><span class="band"></span><span class="pearls"></span><span class="shine"></span>
+        </div>
+        <span class="rim r1"></span>
+
+        <!-- treats on the ledges -->
+        <span class="deco macaron" style="--m:#ffb3cf; left:14%; bottom:57.6%"></span>
+        <span class="deco berry" style="left:82%; bottom:57.2%">♥&#xFE0E;</span>
+        <span class="deco dragee" style="left:20%; bottom:57.8%"></span>
+        <span class="deco dragee" style="left:77%; bottom:57.8%"></span>
+        <span class="deco berry" style="left:4%; bottom:38.6%">♥&#xFE0E;</span>
+        <span class="deco macaron" style="--m:#c7a6e8; left:90%; bottom:39%"></span>
+        <span class="deco dragee" style="left:10.5%; bottom:39.4%"></span>
+        <span class="deco dragee" style="left:86%; bottom:39.4%"></span>
+
+        <div class="candles" id="candles"></div>
+      </div>
+    </div>
+
+    <p class="lead" id="cake-msg" aria-live="polite">17 little candles, one for every year of you.</p>
+
+    <div class="wish-ring" id="wish-ring" hidden aria-hidden="true"><span>♡</span></div>
+
+    <div class="actions">
+      <button class="btn" id="light-btn">Light the candles</button>
+      <button class="btn" id="blow-btn" hidden>I made my wish</button>
+      <button class="btn ghost" id="mic-btn" hidden>Blow into the mic instead</button>
+      <button class="btn ghost" id="tap-btn" hidden>Tap to blow</button>
+      <button class="btn" id="to-letter" hidden>One more surprise ✉</button>
+    </div>
+    <p class="note" id="blow-note" hidden></p>
+  </section>
+
   <!-- Optional music: drop a file at media/music.m4a -->
   <audio id="bg-music" src="media/music.m4a" loop preload="auto"></audio>
   <button id="music-toggle" class="music-toggle" aria-label="Mute or unmute music" hidden>
