@@ -174,18 +174,12 @@ body.fast-room #room { transition-duration: .45s; }
 .gate-card { inline-size: min(100%, 25rem); display: flex; flex-direction: column; align-items: center; gap: 14px; padding-block: 34px; }
 .pin-label { margin-block-start: 10px; font-size: 18px; color: var(--plum); letter-spacing: .02em; }
 .pin { position: relative; inline-size: min(100%, 19rem); }
-.pin input {
-  position: absolute; inset: 0; inline-size: 100%; block-size: 100%;
-  opacity: 0; font-size: 16px; /* 16px stops iOS zooming */
-  cursor: text;
-}
 .pin-cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .pin-cells span {
   aspect-ratio: 4 / 5; border-radius: 14px;
   background: rgb(255 255 255 / .85);
   border: 2px solid var(--pink-200);
   display: grid; place-items: center;
-  font-size: 26px; color: var(--rose);
   transition: border-color .2s, transform .2s, background .2s;
 }
 .pin-cells span.filled { background: var(--pink-100); border-color: var(--pink-400); }
@@ -194,7 +188,37 @@ body.fast-room #room { transition-duration: .45s; }
   background: var(--rose-deep);
   animation: popIn .35s cubic-bezier(.34, 1.56, .64, 1);
 }
-.pin:focus-within .pin-cells span.current { border-color: var(--rose-deep); transform: translateY(-3px); }
+.pin-cells span.current { border-color: var(--rose-deep); transform: translateY(-3px); }
+.visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* our own number pad, so the iPhone keyboard never opens */
+.keypad {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  /* shrinks on short screens so the whole code screen fits without scrolling */
+  inline-size: clamp(12.5rem, 44dvh - 120px, 16rem); margin-block-start: 4px;
+}
+@media (max-height: 760px) {
+  #gate { gap: 12px; }
+  .gate-card { padding-block: 22px; gap: 10px; }
+  .gate-card .script-title { font-size: clamp(40px, 11vw, 60px); }
+  .keypad { gap: 10px; }
+  .key { font-size: 23px; }
+}
+.key {
+  aspect-ratio: 1; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center;
+  font-family: var(--font-num); font-weight: 700; font-size: 26px; color: var(--plum);
+  background: radial-gradient(circle at 35% 28%, #fff, #fff3f7 60%, #ffe3ee);
+  box-shadow: 0 6px 14px -6px rgb(143 61 99 / .4), inset 0 0 0 1.5px rgb(255 255 255 / .9), inset 0 -2px 0 rgb(231 119 155 / .18);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: transform .12s, background .12s, box-shadow .12s;
+}
+.key:active, .key.press { transform: scale(.92); background: radial-gradient(circle at 35% 28%, #ffe3ee, #ffc9dd); box-shadow: 0 2px 6px -3px rgb(143 61 99 / .4); }
+.key:focus-visible { outline: 3px solid var(--plum); outline-offset: 3px; }
+.key-del { background: none; box-shadow: none; color: var(--rose-deep); }
+.key-del svg { inline-size: 28px; block-size: 28px; }
+.gate-note { font-size: 15px; font-style: italic; color: #8a6577; max-inline-size: 18rem; }
+.gate-note strong { color: var(--rose-deep); font-style: normal; }
 .pin.wrong { animation: shakeX .45s; }
 @keyframes shakeX { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 

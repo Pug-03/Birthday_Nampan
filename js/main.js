@@ -402,22 +402,71 @@ document.addEventListener("visibilitychange", () => {
 /* ============================================================
    1. Password
    ============================================================ */
-const pin = $("pin");
+// The code is typed on our own keypad (no text field), so the iPhone keyboard
+// never opens and iOS has no typing to offer "Undo/Redo Typing" for on shake.
+let code = "";
 const cells = [...document.querySelectorAll(".pin-cells span")];
 function paintCells() {
-  const n = pin.value.length;
+  const n = code.length;
   cells.forEach((c, i) => {
     c.classList.toggle("filled", i < n);
-    c.classList.toggle("current", i === Math.min(n, 5));
+    c.classList.toggle("current", i === Math.min(n, 5) && n < 6);
   });
+  $("pin-count").textContent = `${n} of 6 digits`;
 }
-pin.addEventListener("input", () => {
-  pin.value = pin.value.replace(/\D/g, "").slice(0, 6);
+function pressKey(k) {
+  if (gateBusy || !$("gate").classList.contains("active")) return;
   $("gate-error").hidden = true;
+  if (k === "del") code = code.slice(0, -1);
+  else if (code.length < 6) code += k;
   paintCells();
-  if (pin.value.length === 6) $("gate-form").requestSubmit();
+  if (code.length === 6) $("gate-form").requestSubmit();
+}
+$("keypad").addEventListener("click", (e) => {
+  const key = e.target.closest(".key");
+  if (key) pressKey(key.dataset.k);
 });
-pin.addEventListener("focus", paintCells);
+// a computer keyboard works too
+addEventListener("keydown", (e) => {
+  if (!$("gate").classList.contains("active") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+  else if (e.key === "Backspace") pressKey("del");
+  else return;
+  e.preventDefault();
+  const btn = document.querySelector(`.key[data-k="${/^[0-9]$/.test(e.key) ? e.key : "del"}"]`);
+  btn.classList.add("press");
+  setTimeout(() => btn.classList.remove("press"), 120);
+});
+paintCells();
+
+// Ask for the motion sensor on her very first tap on the code screen, so the
+// iPhone permission pop-up is out of the way long before the candles.
+// (iOS only allows this question from inside a tap.)
+let motionState = "unknown";
+function askMotion() {
+  const D = window.DeviceMotionEvent;
+  if (!D) return Promise.resolve((motionState = "unsupported"));
+  if (typeof D.requestPermission !== "function") return Promise.resolve((motionState = "granted"));
+  return D.requestPermission().then(
+    (s) => (motionState = s),
+    () => (motionState = "denied"),
+  );
+}
+// The microphone is asked for at the same time (and released straight away),
+// so blowing works later without another pop-up.
+let micState = "unknown";
+function askMic() {
+  if (!navigator.mediaDevices?.getUserMedia) return Promise.resolve((micState = "unsupported"));
+  return navigator.mediaDevices.getUserMedia({ audio: true }).then(
+    (s) => { s.getTracks().forEach((t) => t.stop()); return (micState = "granted"); },
+    () => (micState = "denied"),
+  );
+}
+$("gate").addEventListener("click", () => {
+  if (motionState !== "unknown") return;
+  motionState = "asking";
+  askMotion().finally(askMic);
+});
 
 async function sha256(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -429,7 +478,7 @@ $("gate-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (gateBusy) return;
   gateBusy = true;
-  const ok = (await sha256(pin.value)) === window.PIN_HASH;
+  const ok = (await sha256(code)) === window.PIN_HASH;
   if (!ok) gateBusy = false;
   if (!ok) {
     $("gate-error").hidden = false;
@@ -437,12 +486,10 @@ $("gate-form").addEventListener("submit", async (e) => {
     box.classList.remove("wrong");
     void box.offsetWidth;
     box.classList.add("wrong");
-    pin.value = "";
+    code = "";
     paintCells();
-    pin.focus();
     return;
   }
-  pin.blur();
   startMusic();
   heartBurst(50);
   let sealed = false;
@@ -682,63 +729,74 @@ $("blow-btn").addEventListener("click", () => {
   if (phase !== "wish") return;
   $("blow-btn").hidden = true;
 
-  // iPhone: permission must be requested right inside the tap
-  const D = window.DeviceMotionEvent;
-  const ask = D && typeof D.requestPermission === "function" ? D.requestPermission() : Promise.resolve(D ? "granted" : "unsupported");
+  // Usually already allowed on the code screen; otherwise ask now (still inside a tap).
+  const ask = motionState === "granted" || motionState === "unsupported" ? Promise.resolve(motionState) : askMotion();
 
   phase = "blowing";
   $("cake-over").textContent = "Now…";
   $("cake-title").textContent = "Blow Them Out!";
   $("cake-msg").textContent = "Shake your phone to blow out the candles!";
 
-  ask.then((state) => {
+  // shake and blow both work at the same time
+  const micOn = micState === "granted" ? startMic() : Promise.resolve(false);
+  Promise.all([ask.catch(() => "denied"), micOn]).then(([state, mic]) => {
     if (state === "granted") {
       addEventListener("devicemotion", onMotion);
       motionOn = true;
-      setTimeout(() => { if (phase === "blowing") popIn($("tap-btn")); }, 8000);
-    } else {
+    }
+    if (state === "granted" && mic) $("cake-msg").textContent = "Shake your phone or blow into it!";
+    else if (mic) $("cake-msg").textContent = "Blow into your phone to put them out!";
+    if (state !== "granted" && !mic) {
       showNote(state === "unsupported"
         ? "This device has no motion sensor, so blow into the mic or tap instead."
         : "Motion access was turned off, so blow into the mic or tap instead.");
       popIn($("mic-btn"));
       popIn($("tap-btn"));
+      return;
     }
-  }).catch(() => {
-    showNote("Couldn't use the motion sensor. Blow into the mic or tap instead.");
-    popIn($("mic-btn"));
-    popIn($("tap-btn"));
+    setTimeout(() => { if (phase === "blowing") popIn($("tap-btn")); }, 8000);
   });
 });
 
 $("tap-btn").addEventListener("click", () => { setWind(25); blowOut(3); });
 
+// Listen to the mic: a strong breath blows candles out. The audio context is
+// created right away so it still counts as part of the tap on iPhone.
+function startMic() {
+  if (micStop) return Promise.resolve(true);
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !navigator.mediaDevices?.getUserMedia) return Promise.resolve(false);
+  const ctx = new AC();
+  ctx.resume(); // iPhone starts audio contexts suspended
+  return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+    .then((stream) => {
+      const an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const data = new Uint8Array(an.fftSize);
+      let raf, loud = 0;
+      const tick = () => {
+        an.getByteTimeDomainData(data);
+        let sum = 0;
+        for (const v of data) sum += (v - 128) * (v - 128);
+        const rms = Math.sqrt(sum / data.length);
+        if (rms > 12) setWind(rms * 0.8 * (Math.random() > 0.5 ? 1 : -1));
+        const now = performance.now();
+        // a real breath is loud for several frames in a row; talking or music isn't
+        loud = rms > 26 ? loud + 1 : 0;
+        if (loud >= 4 && now - lastHit > 220) { lastHit = now; blowOut(1); }
+        raf = requestAnimationFrame(tick);
+      };
+      tick();
+      micStop = () => { cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); ctx.close(); micStop = null; };
+      return true;
+    })
+    .catch(() => { ctx.close(); return false; });
+}
 $("mic-btn").addEventListener("click", async () => {
   $("mic-btn").hidden = true;
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    await ctx.resume(); // iPhone starts audio contexts suspended
-    const an = ctx.createAnalyser();
-    an.fftSize = 1024;
-    ctx.createMediaStreamSource(stream).connect(an);
-    const data = new Uint8Array(an.fftSize);
-    let raf;
-    const tick = () => {
-      an.getByteTimeDomainData(data);
-      let sum = 0;
-      for (const v of data) sum += (v - 128) * (v - 128);
-      const rms = Math.sqrt(sum / data.length);
-      if (rms > 12) setWind(rms * 0.8 * (Math.random() > 0.5 ? 1 : -1));
-      const now = performance.now();
-      if (rms > 24 && now - lastHit > 220) { lastHit = now; blowOut(1); }
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-    showNote("Blow gently into the bottom of your phone ♡");
-    micStop = () => { cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); ctx.close(); };
-  } catch {
-    showNote("Couldn't use the mic, so just tap to blow ♡");
-  }
+  if (await startMic()) showNote("Blow gently into the bottom of your phone ♡");
+  else showNote("Couldn't use the mic, so just tap to blow ♡");
 });
 
 // stop blowing before they're all out and the candles come back, like trick candles
@@ -996,6 +1054,9 @@ form.addEventListener("submit", async (e) => {
   clearTimeout(draftTimer);
   clearTimeout(draftImageTimer);
   await sealAnimation();
+  // Drop the writing fields, so shaking the phone on a cake replay can't
+  // bring up iOS's "Undo Typing" pop-up.
+  form.remove();
   showSealed(true);
 });
 

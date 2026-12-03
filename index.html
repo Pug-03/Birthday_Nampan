@@ -29,16 +29,31 @@
       <h1 class="script-title">For Nampan</h1>
       <p class="sub">8 months of us &amp; your 17th birthday</p>
 
-      <label for="pin" class="pin-label">Enter your secret code</label>
-      <div class="pin" id="pin-box">
-        <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6"
-               autocomplete="one-time-code" enterkeyhint="go" aria-describedby="gate-error" required />
+      <p class="pin-label" id="pin-label">Enter your secret code</p>
+      <div class="pin" id="pin-box" role="status" aria-labelledby="pin-label" aria-live="polite">
         <div class="pin-cells" aria-hidden="true">
           <span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
+        <span class="visually-hidden" id="pin-count">0 of 6 digits</span>
+      </div>
+      <div class="keypad" id="keypad" role="group" aria-label="Number pad">
+        <button type="button" class="key" data-k="1">1</button>
+        <button type="button" class="key" data-k="2">2</button>
+        <button type="button" class="key" data-k="3">3</button>
+        <button type="button" class="key" data-k="4">4</button>
+        <button type="button" class="key" data-k="5">5</button>
+        <button type="button" class="key" data-k="6">6</button>
+        <button type="button" class="key" data-k="7">7</button>
+        <button type="button" class="key" data-k="8">8</button>
+        <button type="button" class="key" data-k="9">9</button>
+        <span aria-hidden="true"></span>
+        <button type="button" class="key" data-k="0">0</button>
+        <button type="button" class="key key-del" data-k="del" aria-label="Delete">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.5l5 5M17 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <p id="gate-error" class="error" role="alert" hidden>Not quite, try again ♡</p>
-      <button class="btn" type="submit">Open my surprise</button>
+      <p class="gate-note">When your phone asks, tap <strong>Allow</strong> ♡ the cake will need it later</p>
     </form>
   </section>
 
