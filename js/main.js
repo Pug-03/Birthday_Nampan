@@ -465,23 +465,27 @@ function startCard() {
 
 book.addEventListener("click", () => {
   if (book.classList.contains("lift")) return;
-  book.classList.add("lift"); // the card rises toward her first…
+  // Freeze the floating pose first, so stopping the bob doesn't snap.
+  book.style.transform = getComputedStyle(book).transform;
+  book.style.animation = "none";
+  void book.offsetWidth;
+  book.style.transform = "";
+  book.style.animation = "";
+  // Lift and open in one continuous motion.
+  book.classList.add("lift", "open");
   book.setAttribute("aria-label", "Your birthday card");
   $("card-hint").hidden = true;
+  const r = book.getBoundingClientRect();
   setTimeout(() => {
-    book.classList.add("open"); // …then the cover swings open
-    const r = book.getBoundingClientRect();
-    setTimeout(() => {
-      for (let i = 0; i < 3; i++) setTimeout(() => fx.burstAt(r.left + r.width * (0.2 + i * 0.3), r.top + r.height * 0.15), i * 220);
-      starBurst(60, r.left + r.width / 2, r.top + r.height / 2, r.width * 0.8);
-    }, 500);
-  }, 380);
+    for (let i = 0; i < 3; i++) setTimeout(() => fx.burstAt(r.left + r.width * (0.2 + i * 0.3), r.top + r.height * 0.15), i * 220);
+    starBurst(60, r.left + r.width / 2, r.top + r.height / 2, r.width * 0.8);
+  }, 900);
   // reveal both buttons together so nothing jumps sideways
   setTimeout(async () => {
     await Promise.race([cardKeepsakeReady, wait(1500)]);
     if (keepsakes.card) popIn($("save-card"));
     popIn($("to-cake"));
-  }, 2900);
+  }, 2300);
 });
 $("to-cake").addEventListener("click", () => startCake());
 
@@ -1153,10 +1157,14 @@ function cardSpec() {
   };
 }
 $("save-card").addEventListener("click", () => saveKeepsake("card"));
-new MutationObserver(() => {
-  if (book.classList.contains("open") && !keepsakes.card) {
-    resolveCardKeepsake(prepareKeepsake("card", cardSpec(), "Nampan-17th-birthday-card.png"));
-  }
+// Render the card image only after the opening animation, so the heavy
+// canvas work can't make the card stutter while it opens.
+new MutationObserver((_, obs) => {
+  if (!book.classList.contains("open")) return;
+  obs.disconnect();
+  setTimeout(() => {
+    if (!keepsakes.card) resolveCardKeepsake(prepareKeepsake("card", cardSpec(), "Nampan-17th-birthday-card.png"));
+  }, 1300);
 }).observe(book, { attributes: true, attributeFilter: ["class"] });
 
 // the letter, once it opens next year
