@@ -444,15 +444,6 @@ body.lights-out .lead, body.lights-out .note { color: #ffe9f1; }
 
 /* treats */
 .deco { position: absolute; z-index: 5; translate: -50% 0; pointer-events: none; }
-/* macaron: two domed shells, ruffled "feet" and a cream filling */
-.macaron {
-  inline-size: clamp(24px, 7vw, 30px); block-size: clamp(18px, 5.2vw, 22px);
-  background:
-    radial-gradient(ellipse 50% 60% at 50% 0%, rgb(255 255 255 / .55), transparent 70%) top / 100% 40% no-repeat,
-    linear-gradient(var(--m) 0 34%, color-mix(in srgb, var(--m), #5a3a49 18%) 34% 40%, #fffaf0 40% 60%, color-mix(in srgb, var(--m), #5a3a49 18%) 60% 66%, var(--m) 66%);
-  border-radius: 48% 48% 44% 44% / 60% 60% 40% 40%;
-  box-shadow: 0 3px 5px rgb(124 74 99 / .35), inset 0 -2px 2px rgb(90 30 60 / .15);
-}
 /* strawberry: red berry, seeds, green leaves */
 .berry {
   inline-size: clamp(16px, 4.6vw, 20px); block-size: clamp(19px, 5.4vw, 24px);
