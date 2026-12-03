@@ -520,30 +520,25 @@ const candles = [];
 
 (function buildCandles() {
   const box = $("candles");
-  const colors = ["#ff8fb8", "#f7d9a0", "#ffffff", "#e7779b", "#c7a6e8"];
-  // three staggered rows (6 + 6 + 5 = 17), back rows higher so every flame shows
-  const rows = [
-    // rows follow the oval top of the cake: the back row is narrower, like real perspective
-    { n: 6, bottom: 26, h: 24, pos: (i) => 0.13 + ((i + 0.5) / 6) * 0.74 },
-    { n: 6, bottom: 13, h: 28, pos: (i) => 0.04 + ((i + 1) / 7) * 0.92 },
-    { n: 5, bottom: 1, h: 32, pos: (i) => (i + 0.5) / 5 },
-  ];
-  let k = 0;
-  rows.forEach((row, r) => {
-    for (let i = 0; i < row.n; i++) {
-      const c = document.createElement("div");
-      c.className = "candle";
-      c.style.left = row.pos(i) * 100 + "%";
-      c.style.bottom = row.bottom + "px";
-      c.style.zIndex = r + 1;
-      c.style.setProperty("--h", row.h + "px");
-      c.style.setProperty("--c", colors[k % colors.length]);
-      c.innerHTML = '<span class="halo"></span><span class="flame"></span>';
-      box.appendChild(c);
-      candles.push(c);
-      k++;
-    }
-  });
+  const colors = ["#f27aa5", "#e3b55f", "#b48fdc", "#e0608e", "#f5a3c0", "#9fc7ea"];
+  // Every candle gets its own column across the oval top, and the depth
+  // zigzags front/back, so no candle hides another. Positions are percentages
+  // of the top face, so each base sits on the icing.
+  const depth = [0.7, -0.6, 0.15, -0.85, 0.5, -0.25, 0.85, -0.5, 0, -0.75, 0.6, -0.15, 0.8, -0.65, 0.3, -0.4, 0.65];
+  for (let k = 0; k < CANDLE_COUNT; k++) {
+    const x = 11 + (k * 78) / (CANDLE_COUNT - 1);
+    const room = 36 * Math.sqrt(Math.max(0, 1 - ((x - 50) / 47) ** 2)); // half-depth of the oval at this x
+    const y = 50 + room * depth[k % depth.length];
+    const c = document.createElement("div");
+    c.className = "candle";
+    c.style.left = x.toFixed(2) + "%";
+    c.style.top = y.toFixed(2) + "%";
+    c.style.zIndex = Math.round(y); // nearer candles draw in front
+    c.style.setProperty("--c", colors[k % colors.length]);
+    c.innerHTML = '<span class="halo"></span><span class="flame"></span>';
+    box.appendChild(c);
+    candles.push(c);
+  }
 })();
 
 let phase = "idle"; // idle → lighting → wish → blowing → done

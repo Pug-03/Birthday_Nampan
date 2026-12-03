@@ -462,14 +462,21 @@ body.lights-out .lead, body.lights-out .note { color: #ffe9f1; }
 }
 
 /* candles */
-.candles { position: absolute; inset-inline: 26%; bottom: 69.2%; block-size: 0; z-index: 6; }
+/* same box as the top face (.f1) */
+.candles { position: absolute; left: 0; right: 0; margin-inline: auto; inline-size: 53%; block-size: 11.2%; bottom: 68.1%; z-index: 6; }
 .candle {
-  position: absolute; translate: -50% 0;
-  inline-size: 8px; block-size: var(--h, 30px);
-  border-radius: 3px 3px 1px 1px;
+  position: absolute; translate: -50% -100%;
+  inline-size: 7px; block-size: 27px;
+  border-radius: 2px 2px 3px 3px / 2px 2px 2px 2px;
   background:
-    linear-gradient(90deg, rgb(0 0 0 / .1), rgb(255 255 255 / .45) 40%, transparent 60%),
-    repeating-linear-gradient(160deg, #fff 0 4px, var(--c) 4px 8px);
+    linear-gradient(90deg, rgb(90 30 60 / .22), rgb(255 255 255 / .5) 35%, transparent 55%, rgb(90 30 60 / .18)),
+    repeating-linear-gradient(-35deg, var(--c) 0 4px, #fffafc 4px 7px);
+  box-shadow: 0 1px 1px rgb(124 74 99 / .3);
+}
+.candle::after { /* small icing collar where the candle meets the cake */
+  content: ""; position: absolute; left: 50%; bottom: -2px; translate: -50% 0;
+  inline-size: 11px; block-size: 4px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 1px rgb(124 74 99 / .2);
 }
 .candle::before { /* wick */
   content: ""; position: absolute; bottom: 100%; left: 50%; translate: -50% 0;
