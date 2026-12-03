@@ -3,6 +3,7 @@
    ============================================================ */
 
 :root {
+  --rose-text: #973760; /* rose for small text: 5:1+ on the pink backdrop */
   --pink-50:  #fff5f8;
   --pink-100: #ffe3ee;
   --pink-200: #ffc9dd;
@@ -196,7 +197,7 @@ body.fast-room #room { transition-duration: .45s; }
 .btn:hover { transform: translateY(-2px); }
 .btn:active { transform: scale(.96); }
 .btn:focus-visible, .book:focus-visible, .envelope:focus-visible { outline: 3px solid var(--plum); outline-offset: 4px; }
-.btn.ghost { background: rgb(255 255 255 / .75); color: var(--rose-deep); box-shadow: inset 0 0 0 2px var(--rose); }
+.btn.ghost { background: rgb(255 255 255 / .75); color: var(--rose-text); box-shadow: inset 0 0 0 2px var(--rose); }
 .btn[hidden] { display: none; }
 .btn:disabled { opacity: .6; cursor: wait; }
 .btn.pop-in { animation: popIn .6s cubic-bezier(.34, 1.56, .64, 1) both; }
@@ -271,7 +272,7 @@ body.fast-room #room { transition-duration: .45s; }
 }
 .perm-text { display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
 .perm-text strong { font-size: 19px; color: var(--plum); }
-.perm-text span { font-size: 15px; font-style: italic; color: #8a6577; }
+.perm-text span { font-size: 15px; font-style: italic; color: #6b4558; }
 .perm-tick {
   inline-size: 28px; aspect-ratio: 1; border-radius: 50%;
   border: 2px solid var(--pink-300); background: #fff;
@@ -286,10 +287,10 @@ body.fast-room #room { transition-duration: .45s; }
 }
 .perm[data-state="off"] .perm-tick { border-style: dashed; }
 .perm[data-state="off"] .perm-text span { color: #a0607c; }
-.perm-note { font-size: 15px; font-style: italic; color: #8a6577; max-inline-size: 20rem; }
-.perm-note strong { color: var(--rose-deep); font-style: normal; }
-.gate-note { font-size: 15px; font-style: italic; color: #8a6577; max-inline-size: 18rem; }
-.gate-note strong { color: var(--rose-deep); font-style: normal; }
+.perm-note { font-size: 15px; font-style: italic; color: #6b4558; max-inline-size: 20rem; }
+.perm-note strong { color: var(--rose-text); font-style: normal; }
+.gate-note { font-size: 15px; font-style: italic; color: #6b4558; max-inline-size: 18rem; }
+.gate-note strong { color: var(--rose-text); font-style: normal; }
 .pin.wrong { animation: shakeX .45s; }
 @keyframes shakeX { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 
@@ -869,11 +870,11 @@ body .script-title.shimmer {
 }
 .env-stage.return { animation: fadeUp .6s cubic-bezier(.22, 1, .36, 1) both; }
 .autosave {
-  font-size: 15px; font-style: italic; color: #8a6577; text-align: center; margin-block-end: 12px;
+  font-size: 15px; font-style: italic; color: #6b4558; text-align: center; margin-block-end: 12px;
   transition: color .4s;
 }
-.autosave::before { content: "✓ "; font-style: normal; color: var(--rose-deep); }
-.autosave.flash { color: var(--rose-deep); }
+.autosave::before { content: "✓ "; font-style: normal; color: var(--rose-text); }
+.autosave.flash { color: var(--rose-text); }
 .paper .script-title { text-align: center; margin-block-end: 8px; }
 .paper-intro { font-size: 18px; color: var(--plum); text-align: center; margin-block-end: 6px; }
 .paper label { display: block; font-family: var(--font-script); font-size: clamp(28px, 7.5vw, 34px); color: #b63c6b; margin: 26px 0 4px; line-height: 1.1; text-wrap: balance; }
