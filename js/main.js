@@ -868,7 +868,15 @@ function startLetter() {
 
 envelope.addEventListener("click", async () => {
   if (envelope.classList.contains("open") || phase === "sealing") return;
+  // freeze the floating pose so stopping the bob doesn't snap
+  envelope.style.transform = getComputedStyle(envelope).transform;
+  envelope.style.animation = "none";
+  void envelope.offsetWidth;
+  envelope.style.transition = "transform .5s cubic-bezier(.22, 1, .36, 1)";
+  envelope.style.transform = "";
+  envelope.style.animation = "";
   envelope.classList.add("open");
+  setTimeout(() => { envelope.style.transition = ""; }, 600);
   $("env-hint").hidden = true;
   petalShower(50);
   await wait(1700);
@@ -924,19 +932,28 @@ $("seal-cancel").addEventListener("click", () => {
 
 async function sealAnimation() {
   phase = "sealing";
+  // glide back to the top first, then close the letter like a card
+  if (window.scrollY > 0) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    for (let i = 0; i < 30 && window.scrollY > 2; i++) await wait(50);
+    window.scrollTo(0, 0);
+  }
   form.classList.remove("unfold");
   form.classList.add("fold");
-  await wait(700);
+  await wait(1050);
   form.hidden = true;
-  window.scrollTo(0, 0);
   $("env-over").textContent = "Sealing it with love";
   const stage = $("env-stage");
   stage.classList.remove("leave");
   stage.hidden = false;
-  await wait(500);
-  envelope.classList.remove("open"); // paper slides in, flap closes
-  await wait(1300);
-  envelope.classList.add("stamp");
+  stage.classList.add("return");
+  await wait(700);
+  envelope.classList.add("closing"); // 1. the letter slides down into the envelope
+  await wait(800);
+  envelope.classList.remove("open"); // 2. then the flap folds shut over it
+  await wait(750);
+  envelope.classList.add("stamp"); // 3. the wax seal is pressed on
+  envelope.classList.remove("closing");
   { const r = envelope.getBoundingClientRect(); starBurst(36, r.left + r.width / 2, r.top + r.height / 2, r.width * 0.6); };
   await wait(900);
   envelope.classList.add("fly-away");

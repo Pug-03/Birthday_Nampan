@@ -602,7 +602,7 @@ body .script-title.shimmer {
 .env-stage { display: flex; flex-direction: column; align-items: center; gap: 26px; perspective: 1000px; }
 .env-stage[hidden] { display: none; }
 .env-title { font-size: clamp(40px, 11vw, 60px); margin-block-end: -10px; transition: opacity .5s; }
-.env-stage:has(.envelope.open) .env-title { opacity: 0; }
+.env-stage:has(.envelope.open, .envelope.closing) .env-title { opacity: 0; }
 .envelope {
   position: relative; display: block;
   inline-size: min(86vw, 22rem); aspect-ratio: 3 / 2;
@@ -626,7 +626,8 @@ body .script-title.shimmer {
   display: grid; place-items: start center; padding-block-start: 16px;
   font-family: var(--font-script); font-size: 30px; color: #c9497a;
   box-shadow: inset 0 0 0 6px #fffaf6, inset 0 0 0 7px rgb(232 185 106 / .55);
-  transition: transform 1s cubic-bezier(.3, 1.3, .5, 1) .5s;
+  /* going back in: a smooth slide down into the pocket */
+  transition: transform .75s cubic-bezier(.45, 0, .55, 1);
   z-index: 1;
 }
 /* the pocket: textured paper with a gold foil border */
@@ -679,15 +680,20 @@ body .script-title.shimmer {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .38 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     linear-gradient(180deg, #ffd6e5, #ffb3cf 70%, #ff9fc2);
-  clip-path: polygon(0 0, 100% 0, 50% 58%);
+  /* triangle with softly rounded corners (a mask keeps the edges anti-aliased) */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q0 0 6 0H94Q100 0 100 6L54 55Q50 59.5 46 55Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q0 0 6 0H94Q100 0 100 6L54 55Q50 59.5 46 55Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   transform-origin: top center;
-  transition: transform .8s ease, z-index 0s .4s;
-  filter: drop-shadow(0 3px 3px rgb(124 74 99 / .25));
+  /* perspective in the transform itself, so the flap really turns in 3D
+     instead of squashing flat */
+  transform: perspective(900px) rotateX(0deg);
+  will-change: transform;
+  /* closing: settles down softly; the flap moves in front of the paper halfway */
+  transition: transform .7s cubic-bezier(.3, .7, .4, 1), z-index 0s .3s;
 }
-.env-flap::after {
+.env-flap::after { /* gold foil line along the flap's edge, drawn as a smooth stroke */
   content: ""; position: absolute; inset: 0;
-  clip-path: polygon(0 0, 50% 58%, 100% 0, 98.2% 0, 50% 55.5%, 1.8% 0);
-  background: linear-gradient(90deg, #e8b96a, #fff2d4, #e8b96a);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23e8b96a'/%3E%3Cstop offset='.5' stop-color='%23fff2d4'/%3E%3Cstop offset='1' stop-color='%23e8b96a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M3.5 3.5L50 53.5L96.5 3.5' fill='none' stroke='url(%23g)' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
 /* wax seal with an irregular edge and an embossed monogram */
 .env-seal {
@@ -702,15 +708,22 @@ body .script-title.shimmer {
     inset 2px 3px 4px rgb(255 255 255 / .35), inset -2px -3px 5px rgb(90 30 60 / .4);
   transition: opacity .3s, transform .3s;
 }
+/* the seal is only pressed on once the flap is shut */
+.envelope.open .env-seal, .envelope.closing .env-seal { opacity: 0; transform: scale(1.6); }
 .env-seal span {
   font-family: var(--font-script); font-size: 34px; line-height: 1; color: #f9c9da;
   text-shadow: 1px 1px 0 rgb(90 30 60 / .55), -1px -1px 0 rgb(255 255 255 / .35);
   margin-block-start: 4px;
 }
-.envelope.open { animation: none; cursor: default; }
-.envelope.open .env-flap { transform: rotateX(180deg); z-index: 0; }
-.envelope.open .env-seal { opacity: 0; transform: scale(1.6); }
-.envelope.open .env-paper { transform: translateY(-58%); }
+.envelope.open, .envelope.closing, .envelope.stamp { animation: none; cursor: default; }
+.envelope.open .env-flap {
+  transform: perspective(900px) rotateX(180deg); z-index: 0;
+  transition: transform .9s cubic-bezier(.45, 0, .2, 1), z-index 0s .45s;
+}
+/* opening: the letter rises once the flap is up, with a gentle settle */
+.envelope.open .env-paper { transform: translateY(-58%); transition: transform 1s cubic-bezier(.3, 1.25, .5, 1) .55s; }
+/* sealing step 1: slide the letter all the way in while the flap is still open */
+.envelope.open.closing .env-paper { transform: none; transition: transform .75s cubic-bezier(.45, 0, .55, 1); }
 .envelope.stamp .env-seal { animation: stampDown .6s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes stampDown { from { transform: scale(2.6); opacity: 0; } }
 .envelope.fly-away { animation: flyAway 1.4s cubic-bezier(.5, 0, .7, .4) forwards; }
@@ -728,8 +741,20 @@ body .script-title.shimmer {
 }
 .paper.unfold { animation: unfold .9s cubic-bezier(.2, .9, .3, 1.1) both; transform-origin: top; }
 @keyframes unfold { from { opacity: 0; transform: scaleY(.2) translateY(-30px); } }
-.paper.fold { animation: fold .7s ease-in forwards; transform-origin: top; }
-@keyframes fold { to { opacity: 0; transform: scaleY(.1) translateY(40px); } }
+/* closing the letter: it shrinks toward the middle of the screen and folds shut */
+.paper.fold { animation: fold 1.05s cubic-bezier(.55, 0, .3, 1) forwards; transform-origin: 50% 40vh; }
+@keyframes fold {
+  0%   { transform: perspective(1400px) none; }
+  45%  { transform: perspective(1400px) scale(.62) rotateX(0deg); opacity: 1; box-shadow: 0 30px 60px rgb(124 74 99 / .35); }
+  100% { transform: perspective(1400px) scale(.42) rotateX(88deg) translateY(30px); opacity: 0; }
+}
+.env-stage.return { animation: fadeUp .6s cubic-bezier(.22, 1, .36, 1) both; }
+.autosave {
+  font-size: 15px; font-style: italic; color: #8a6577; text-align: center; margin-block-end: 12px;
+  transition: color .4s;
+}
+.autosave::before { content: "✓ "; font-style: normal; color: var(--rose-deep); }
+.autosave.flash { color: var(--rose-deep); }
 .paper .script-title { text-align: center; margin-block-end: 8px; }
 .paper-intro { font-size: 18px; color: var(--plum); text-align: center; margin-block-end: 6px; }
 .paper label { display: block; font-family: var(--font-script); font-size: clamp(28px, 7.5vw, 34px); color: var(--rose-deep); margin: 22px 0 4px; line-height: 1.1; }
