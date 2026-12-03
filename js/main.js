@@ -11,8 +11,19 @@ const LOCAL_KEY = "nampan-letter-2026";
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Switch screens with a crossfade: the old screen is pinned exactly where it
+// was on screen and fades out while the new one rises in, so nothing warps.
 function show(id) {
-  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+  const next = $(id);
+  const prev = document.querySelector(".screen.active");
+  if (prev && prev !== next) {
+    prev.style.top = -window.scrollY + "px";
+    prev.classList.add("leaving");
+    const done = () => { prev.classList.remove("leaving"); prev.style.top = ""; };
+    prev.addEventListener("animationend", done, { once: true });
+    setTimeout(done, 600); // in case animationend never fires
+  }
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s === next));
   window.scrollTo(0, 0);
   if (typeof setAmbient === "function") setAmbient(id);
 }
