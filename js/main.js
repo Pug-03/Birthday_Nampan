@@ -523,6 +523,8 @@ let replayMode = false;
 
 function startCake() {
   phase = "idle";
+  clearTimeout(relightTimer);
+  relights = 0;
   candles.forEach((c) => c.classList.remove("lit", "out"));
   cake.classList.remove("lit", "celebrate");
   $("cake-stage").classList.remove("lit", "bright");
@@ -693,6 +695,30 @@ $("mic-btn").addEventListener("click", async () => {
   }
 });
 
+// stop blowing before they're all out and the candles come back, like trick candles
+const RELIGHT_MS = 2200;
+let relightTimer = 0;
+let relights = 0;
+function scheduleRelight() {
+  clearTimeout(relightTimer);
+  relightTimer = setTimeout(relightAll, RELIGHT_MS);
+}
+function relightAll() {
+  if (phase !== "blowing") return;
+  const out = candles.filter((c) => c.classList.contains("out"));
+  if (!out.length) return;
+  relights++;
+  $("cake-msg").textContent = relights === 1
+    ? "Oh no, they came back! Blow them all out in one go ✦"
+    : "Keep going without stopping, you can do it ♡";
+  out.forEach((c, i) => setTimeout(() => {
+    if (phase !== "blowing") return;
+    c.classList.remove("out");
+    c.classList.add("lit");
+    sparkAt(c);
+  }, i * 90));
+}
+
 function blowOut(n) {
   if (phase !== "blowing") return;
   const lit = candles.filter((c) => c.classList.contains("lit"));
@@ -711,8 +737,13 @@ function blowOut(n) {
   void cake.offsetWidth;
   cake.classList.add("wobble");
   const left = candles.filter((c) => c.classList.contains("lit")).length;
-  if (left > 0) $("cake-msg").textContent = left === 1 ? "Just one more!" : `${left} candles left… keep going!`;
-  else allOut();
+  if (left > 0) {
+    $("cake-msg").textContent = left === 1 ? "Just one more!" : `${left} candles left… keep going!`;
+    scheduleRelight();
+  } else {
+    clearTimeout(relightTimer);
+    allOut();
+  }
 }
 
 async function allOut() {
