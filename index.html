@@ -42,6 +42,38 @@
     </form>
   </section>
 
+  <!-- ============ 2. THE CARD ============ -->
+  <section id="card" class="screen">
+    <div id="fly-layer" aria-hidden="true"></div>
+
+    <div class="book-wrap">
+      <button class="book" id="book" aria-label="Open your birthday card">
+        <div class="book-page">
+          <p class="page-hi">My love,</p>
+          <p>Happy 17th birthday. Eight months ago you walked into my life, and every day since has been brighter because of you.</p>
+          <p>Today is all about you: your smile, your dreams, and everything you're going to become. I'm so proud of you, and I'll be cheering for you every single step of the way.</p>
+          <p class="page-sign">Always yours,<br />Pug ♡</p>
+        </div>
+        <div class="book-cover">
+          <div class="cover-face cover-front">
+            <div class="cover-frame">
+              <span class="cover-small">it's your day</span>
+              <span class="cover-title">Happy<br />Birthday</span>
+              <span class="cover-name">Nampan</span>
+              <span class="cover-seal" aria-hidden="true">17</span>
+            </div>
+          </div>
+          <div class="cover-face cover-back" aria-hidden="true"><span>for you ♡</span></div>
+        </div>
+      </button>
+    </div>
+    <p class="hint" id="card-hint">✦ tap the card to open ✦</p>
+    <div class="actions">
+      <button class="btn ghost" id="save-card" hidden>Save to Photos</button>
+      <button class="btn" id="to-cake" hidden>Your cake is waiting</button>
+    </div>
+  </section>
+
   <!-- Optional music: drop a file at media/music.m4a -->
   <audio id="bg-music" src="media/music.m4a" loop preload="auto"></audio>
   <button id="music-toggle" class="music-toggle" aria-label="Mute or unmute music" hidden>

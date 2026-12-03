@@ -99,6 +99,142 @@ function heartBurst(count = 90) {
 }
 
 /* ============================================================
+   Canvas FX: fireworks, gold rain, embers
+   ============================================================ */
+const fx = (() => {
+  const cv = $("fx");
+  const ctx = cv.getContext("2d");
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  let W = 0, H = 0, raf = 0;
+  let parts = [];
+  let emberSource = null; // element that emits embers while set
+  const fit = () => {
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  addEventListener("resize", fit);
+  fit();
+
+  const FW = ["#ff8fb8", "#ffd1e3", "#f7d9a0", "#ffffff", "#e7779b", "#c7a6e8", "#ffe08a"];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+
+  let last = 0;
+  function loop(now) {
+    const dt = last ? Math.min(3, (now - last) / 16.67) : 1; // frame-rate independent
+    last = now;
+    ctx.clearRect(0, 0, W, H);
+    if (emberSource && Math.random() < 0.5) {
+      const r = emberSource.getBoundingClientRect();
+      parts.push({ k: "ember", x: rnd(r.left + r.width * 0.2, r.right - r.width * 0.2), y: r.top + r.height * 0.3, vx: rnd(-0.3, 0.3), vy: rnd(-1.2, -0.5), life: 1, decay: rnd(0.006, 0.012), s: rnd(1, 2.4) });
+    }
+    const next = [];
+    for (const p of parts) {
+      if (p.k === "rocket") {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.25 * dt;
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = "#fff2c8";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill();
+        if (Math.random() < 0.8) next.push({ k: "trail", x: p.x, y: p.y, vx: rnd(-0.3, 0.3), vy: rnd(0, 0.6), life: 0.7, decay: 0.04, s: 1.6, c: "#ffd59a" });
+        if (p.vy >= -0.5) explode(p.x, p.y, next); else next.push(p);
+        continue;
+      }
+      p.life -= p.decay * dt;
+      if (p.life <= 0) continue;
+      if (p.k === "spark") {
+        p.vx *= 0.975 ** dt; p.vy = p.vy * 0.975 ** dt + 0.05 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        ctx.globalCompositeOperation = p.dark ? "lighter" : "source-over";
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.c;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (0.6 + p.life * 0.6), 0, 7); ctx.fill();
+        if (p.tw && Math.random() < 0.3) { ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.fillRect(p.x, p.y, 1.5, 1.5); }
+      } else if (p.k === "trail" || p.k === "ember") {
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.max(0, p.life * 0.9);
+        ctx.fillStyle = p.c || "#ffcf7a";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill();
+      } else if (p.k === "confetti") {
+        p.t += p.spin * dt; p.x += (p.vx + Math.sin(p.t) * 0.8) * dt; p.y += p.vy * dt;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = Math.min(1, p.life * 2);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.t);
+        ctx.scale(1, Math.cos(p.t * 1.7));
+        ctx.fillStyle = p.c;
+        if (p.heart) { ctx.font = `${p.s * 2}px serif`; ctx.fillText("♥︎", -p.s, p.s); }
+        else ctx.fillRect(-p.s, -p.s / 2.4, p.s * 2, p.s / 1.2);
+        ctx.restore();
+        if (p.y > H + 20) continue;
+      }
+      next.push(p);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    parts = next;
+    raf = parts.length || emberSource ? requestAnimationFrame(loop) : 0;
+    if (!raf) last = 0;
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+
+  // glowing colours in the dark room, richer inks on the light pink page
+  const FW_LIGHT = ["#e7779b", "#c9497a", "#e8b96a", "#b94d76", "#ff8fb8", "#a884d6", "#d9a650"];
+  const isDark = () => document.body.classList.contains("lights-out");
+
+  function explode(x, y, into) {
+    const dark = isDark();
+    const pal = dark ? FW : FW_LIGHT;
+    const base = pick(pal), alt = pick(pal);
+    const n = 110 + ((Math.random() * 50) | 0);
+    const heart = Math.random() < 0.35;
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i) / n;
+      let vx, vy;
+      if (heart) { // heart-shaped burst
+        const t = a;
+        vx = 16 * Math.sin(t) ** 3 / 5.5;
+        vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 5.5;
+      } else {
+        const sp = rnd(1.5, 6.5);
+        vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+      }
+      into.push({ k: "spark", x, y, vx, vy, life: 1, decay: rnd(0.009, 0.016), s: rnd(1.6, 3) * (dark ? 1 : 1.25), c: i % 3 ? base : alt, tw: dark && Math.random() < 0.3, dark });
+    }
+  }
+
+  return {
+    firework(x = rnd(W * 0.15, W * 0.85), y = rnd(H * 0.12, H * 0.4)) {
+      const sx = x + rnd(-40, 40);
+      const vy = -Math.sqrt(2 * 0.25 * (H + 10 - y));
+      parts.push({ k: "rocket", x: sx, y: H + 10, vx: (x - sx) / (-vy / 0.25), vy });
+      kick();
+    },
+    burstAt(x, y) { explode(x, y, parts); kick(); },
+    rain(ms = 4500) {
+      const cols = ["#f7d9a0", "#e8b96a", "#fff4dc", "#ff8fb8", "#ffd1e3", "#e7779b"];
+      const end = performance.now() + ms;
+      const drop = () => {
+        for (let i = 0; i < 6; i++) {
+          parts.push({ k: "confetti", x: rnd(0, W), y: rnd(-40, -10), vx: rnd(-0.6, 0.6), vy: rnd(1.6, 3.4), t: rnd(0, 6), spin: rnd(0.04, 0.12), s: rnd(4, 7), c: pick(cols), life: 1, decay: 0.002, heart: Math.random() < 0.18 });
+        }
+        kick();
+        if (performance.now() < end) setTimeout(drop, 60);
+      };
+      drop();
+    },
+    embers(el) { emberSource = el; if (el) kick(); },
+  };
+})();
+
+function popIn(btn) {
+  btn.hidden = false;
+  btn.classList.remove("pop-in");
+  void btn.offsetWidth;
+  btn.classList.add("pop-in");
+}
+
+/* ============================================================
    Storage: Firebase when configured, this browser otherwise
    ============================================================ */
 const useFirebase = Boolean(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
@@ -221,3 +357,55 @@ $("gate-form").addEventListener("submit", async (e) => {
   if (sealed) showSealed(false);
   else startCard();
 });
+
+/* ============================================================
+   2. The card — a stream of cards flies past, then yours lands
+   ============================================================ */
+const book = $("book");
+let resolveCardKeepsake;
+const cardKeepsakeReady = new Promise((r) => { resolveCardKeepsake = r; });
+function startCard() {
+  show("card");
+  const layer = $("fly-layer");
+  const palettes = [["#ffaecd", "#e7779b"], ["#fff5f8", "#ffc9dd"], ["#f7d9a0", "#e8b96a"], ["#ff8fb8", "#b94d76"]];
+  const icons = ["♡", "✦", "❀", "♥", "✿"].map((s) => s + TEXT_STYLE);
+  for (let i = 0; i < 14; i++) {
+    const c = document.createElement("div");
+    c.className = "fly-card";
+    const [c1, c2] = palettes[i % palettes.length];
+    c.style.setProperty("--c1", c1);
+    c.style.setProperty("--c2", c2);
+    c.style.setProperty("--y", 8 + Math.random() * 78 + "%");
+    c.style.setProperty("--arc", Math.random() * -120 + 20 + "px");
+    c.style.setProperty("--d", 1.2 + Math.random() * 0.8 + "s");
+    c.style.animationDelay = i * 0.09 + "s";
+    c.textContent = icons[i % icons.length];
+    layer.appendChild(c);
+    setTimeout(() => c.remove(), 3500);
+  }
+  const wrap = document.querySelector(".book-wrap");
+  wrap.style.visibility = "hidden";
+  setTimeout(() => { wrap.style.visibility = ""; wrap.classList.add("enter"); }, 1100);
+}
+
+book.addEventListener("click", () => {
+  if (book.classList.contains("lift")) return;
+  book.classList.add("lift"); // the card rises toward her first…
+  book.setAttribute("aria-label", "Your birthday card");
+  $("card-hint").hidden = true;
+  setTimeout(() => {
+    book.classList.add("open"); // …then the cover swings open
+    const r = book.getBoundingClientRect();
+    setTimeout(() => {
+      for (let i = 0; i < 3; i++) setTimeout(() => fx.burstAt(r.left + r.width * (0.2 + i * 0.3), r.top + r.height * 0.15), i * 220);
+      heartBurst(60);
+    }, 500);
+  }, 380);
+  // reveal both buttons together so nothing jumps sideways
+  setTimeout(async () => {
+    await Promise.race([cardKeepsakeReady, wait(1500)]);
+    if (keepsakes.card) popIn($("save-card"));
+    popIn($("to-cake"));
+  }, 2900);
+});
+$("to-cake").addEventListener("click", () => startCake());
