@@ -375,6 +375,7 @@ const music = $("bg-music");
 const musicToggle = $("music-toggle");
 let musicAvailable = true;
 let musicOn = false;
+let musicHeld = false; // paused just for the candles
 music.addEventListener("error", () => { musicAvailable = false; musicToggle.hidden = true; });
 function startMusic() {
   if (!musicAvailable || musicOn) return;
@@ -465,6 +466,11 @@ function askMic() {
 $("gate").addEventListener("click", () => {
   if (motionState !== "unknown") return;
   motionState = "asking";
+  // unlock audio inside this tap so the music can start once the code is right
+  if (musicAvailable && !musicOn) {
+    music.muted = true;
+    music.play().then(() => { if (!musicOn) music.pause(); music.muted = false; }, () => { music.muted = false; });
+  }
   askMotion().finally(askMic);
 });
 
@@ -739,6 +745,8 @@ $("blow-btn").addEventListener("click", () => {
 
   // shake and blow both work at the same time
   const micOn = micState === "granted" ? startMic() : Promise.resolve(false);
+  // a moment of quiet while she blows, so the song can't be heard as a breath
+  if (micState === "granted" && musicOn) { music.pause(); musicHeld = true; }
   Promise.all([ask.catch(() => "denied"), micOn]).then(([state, mic]) => {
     if (state === "granted") {
       addEventListener("devicemotion", onMotion);
@@ -768,7 +776,7 @@ function startMic() {
   if (!AC || !navigator.mediaDevices?.getUserMedia) return Promise.resolve(false);
   const ctx = new AC();
   ctx.resume(); // iPhone starts audio contexts suspended
-  return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+  return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } })
     .then((stream) => {
       const an = ctx.createAnalyser();
       an.fftSize = 1024;
@@ -852,6 +860,7 @@ function blowOut(n) {
 
 async function allOut() {
   phase = "done";
+  if (musicHeld) { musicHeld = false; setTimeout(() => music.play().catch(() => {}), 2600); } // the song returns with the fireworks
   if (motionOn) { removeEventListener("devicemotion", onMotion); motionOn = false; }
   if (micStop) { micStop(); micStop = null; }
   ["mic-btn", "tap-btn"].forEach((id) => { $(id).hidden = true; });
