@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Public marker: "a letter was sealed". Readable any time, writable once.
+    match /sealed/nampan {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(['at'])
+                    && request.resource.data.at == request.time;
+      allow list, update, delete: if false;
+    }
+
+    // The letter itself: write once, readable only from 4 Dec 2027 00:00 (Bangkok = 3 Dec 17:00 UTC).
+    match /letters/nampan {
+      allow create: if request.resource.data.unlockAt == timestamp.date(2027, 12, 3) + duration.time(17, 0, 0, 0)
+                    && request.resource.data.keys().hasOnly(['unlockAt', 'sealedAt', 'answers'])
+                    && request.resource.data.sealedAt == request.time;
+      allow get: if request.time >= resource.data.unlockAt;
+      allow list, update, delete: if false;
+    }
+  }
+}
