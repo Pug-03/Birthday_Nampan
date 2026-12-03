@@ -110,9 +110,37 @@ body.fast-room #room { transition-duration: .45s; }
 /* the screen being left stays where it was and fades out under the new one */
 .screen.leaving {
   display: flex; position: fixed; inset-inline: 0; z-index: 0; pointer-events: none;
-  animation: fadeAway .45s ease forwards;
+  animation: fadeAway 1s ease forwards;
 }
-@keyframes fadeAway { to { opacity: 0; transform: scale(.985); } }
+/* the old page eases back while the new one opens over it */
+@keyframes fadeAway { 0% { transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(.94); } }
+
+/* page change: the new page grows as a circle from where she tapped */
+.screen.entering {
+  z-index: 2;
+  background:
+    radial-gradient(120% 90% at 50% -10%, var(--pink-200) 0%, transparent 55%),
+    radial-gradient(100% 80% at 90% 110%, var(--pink-300) 0%, transparent 50%),
+    linear-gradient(160deg, var(--pink-50) 0%, var(--pink-100) 45%, #ffeaf2 100%);
+  /* keep fadeUp in the list so it isn't restarted when this class comes off */
+  animation: fadeUp .8s cubic-bezier(.22, 1, .36, 1) both, iris .95s cubic-bezier(.7, 0, .25, 1) both;
+}
+@keyframes iris {
+  from { clip-path: circle(0 at var(--ix, 50%) var(--iy, 50%)); }
+  to   { clip-path: circle(150vmax at var(--ix, 50%) var(--iy, 50%)); }
+}
+/* Safari flickers when a blurred-glass card sits inside a clip-path
+   animation, so the glass blur waits until the page has opened */
+.screen.entering .card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* a glowing gold ring rides the edge of the opening circle */
+.iris-ring {
+  position: fixed; z-index: 56; pointer-events: none;
+  inline-size: 0; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  border: 2px solid rgb(255 236 196 / .95);
+  box-shadow: 0 0 18px 6px rgb(255 214 150 / .55), inset 0 0 14px 4px rgb(255 180 210 / .45);
+  animation: irisRing .95s cubic-bezier(.7, 0, .25, 1) forwards;
+}
+@keyframes irisRing { 0% { inline-size: 0; opacity: 1; } 70% { opacity: .9; } 100% { inline-size: 300vmax; opacity: 0; } }
 
 /* Screens whose buttons and messages change are laid out from the top, so a
    button appearing below never pushes the card or the cake around. */
@@ -268,22 +296,6 @@ body.fast-room #room { transition-duration: .45s; }
 /* ============================================================
    2. CARD
    ============================================================ */
-#fly-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
-.fly-card {
-  position: absolute; inset-block-start: var(--y); inset-inline-start: 0;
-  inline-size: 74px; aspect-ratio: 3 / 4; border-radius: 10px;
-  background: linear-gradient(150deg, var(--c1), var(--c2));
-  box-shadow: 0 10px 24px rgb(124 74 99 / .25), inset 0 0 0 3px rgb(255 255 255 / .55);
-  display: grid; place-items: center; color: #fff; font-size: 26px;
-  animation: flyAcross var(--d, 1.5s) cubic-bezier(.45, .05, .35, 1) both;
-}
-@keyframes flyAcross {
-  0%   { transform: translateX(110vw) translateY(0) rotate(18deg) scale(.8); opacity: 0; }
-  10%  { opacity: 1; }
-  50%  { transform: translateX(45vw) translateY(var(--arc, -40px)) rotate(-8deg) scale(1); }
-  90%  { opacity: 1; }
-  100% { transform: translateX(-30vw) translateY(10px) rotate(-24deg) scale(.85); opacity: 0; }
-}
 
 .book-wrap { perspective: 1600px; inline-size: min(78vw, 20rem); }
 .book-wrap.enter { animation: bookIn 1.3s cubic-bezier(.2, .9, .25, 1.15) both; }

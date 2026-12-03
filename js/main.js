@@ -20,9 +20,35 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Switch screens with a crossfade: the old screen is pinned exactly where it
 // was on screen and fades out while the new one rises in, so nothing warps.
+// Where she last tapped: the next screen opens out from that point.
+let lastTap = { x: innerWidth / 2, y: innerHeight / 2, t: 0 };
+addEventListener("pointerdown", (e) => { lastTap = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { capture: true, passive: true });
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
 function show(id) {
   const next = $(id);
   const prev = document.querySelector(".screen.active");
+  if (prev && prev !== next && !reduceMotion.matches) {
+    // the new page opens as a growing circle from her fingertip, edged with light
+    const recent = performance.now() - lastTap.t < 1500;
+    const x = recent ? lastTap.x : innerWidth / 2;
+    const y = recent ? lastTap.y : innerHeight / 2;
+    next.style.setProperty("--ix", x + "px");
+    next.style.setProperty("--iy", y + "px");
+    next.classList.remove("entering");
+    void next.offsetWidth;
+    next.classList.add("entering");
+    const end = () => next.classList.remove("entering");
+    next.addEventListener("animationend", (e) => { if (e.animationName === "iris") end(); });
+    setTimeout(end, 1200);
+    const ring = document.createElement("div");
+    ring.className = "iris-ring";
+    ring.style.left = x + "px";
+    ring.style.top = y + "px";
+    document.body.append(ring);
+    setTimeout(() => ring.remove(), 1100);
+    if (typeof starBurst === "function") starBurst(22, x, y, 90);
+  }
   if (prev && prev !== next) {
     prev.style.top = -window.scrollY + "px";
     prev.classList.add("leaving");
@@ -65,7 +91,8 @@ function spawnParticle() {
   p.textContent = pickOne(a.icons) + TEXT_STYLE;
   p.style.color = pickOne(a.colors);
   p.style.left = Math.random() * 100 + "vw";
-  if (a.motion === "twinkle") p.style.top = Math.random() * 100 + "dvh";
+  // lights appear where they are and drift gently; nothing rises up from the bottom
+  if (a.motion === "twinkle" || a.motion === "bokeh") { p.style.top = Math.random() * 100 + "dvh"; p.style.bottom = "auto"; }
   if (a.motion === "bokeh") p.style.filter = `blur(${rnd(1, 4).toFixed(1)}px)`;
   p.style.fontSize = rnd(...a.size) + "px";
   p.style.setProperty("--drift", rnd(-80, 80) + "px");
@@ -165,23 +192,6 @@ function starBurst(count = 40, cx = innerWidth / 2, cy = innerHeight / 2, spread
   }
 }
 
-function heartBurst(count = 90) {
-  for (let i = 0; i < count; i++) {
-    setTimeout(() => {
-      const p = document.createElement("span");
-      p.className = "particle";
-      p.textContent = SYMBOLS[(Math.random() * SYMBOLS.length) | 0];
-      p.style.left = 50 + (Math.random() * 70 - 35) + "vw";
-      p.style.fontSize = 16 + Math.random() * 26 + "px";
-      p.style.setProperty("--drift", Math.random() * 300 - 150 + "px");
-      p.style.setProperty("--max-opacity", "0.95");
-      const dur = 4 + Math.random() * 4;
-      p.style.animationDuration = dur + "s";
-      burstLayer.appendChild(p);
-      setTimeout(() => p.remove(), dur * 1000 + 200);
-    }, i * 18);
-  }
-}
 
 /* ============================================================
    Canvas FX: fireworks, gold rain, embers
@@ -502,7 +512,6 @@ $("gate-form").addEventListener("submit", async (e) => {
     return;
   }
   startMusic();
-  heartBurst(50);
   let sealed = false;
   try { sealed = await store.isSealed(); } catch (err) { console.warn(err); }
   if (sealed) showSealed(false);
@@ -518,26 +527,9 @@ let resolveCardKeepsake;
 const cardKeepsakeReady = new Promise((r) => { resolveCardKeepsake = r; });
 function startCard() {
   show("card");
-  const layer = $("fly-layer");
-  const palettes = [["#ffaecd", "#e7779b"], ["#fff5f8", "#ffc9dd"], ["#f7d9a0", "#e8b96a"], ["#ff8fb8", "#b94d76"]];
-  const icons = ["♡", "✦", "❀", "♥", "✿"].map((s) => s + TEXT_STYLE);
-  for (let i = 0; i < 14; i++) {
-    const c = document.createElement("div");
-    c.className = "fly-card";
-    const [c1, c2] = palettes[i % palettes.length];
-    c.style.setProperty("--c1", c1);
-    c.style.setProperty("--c2", c2);
-    c.style.setProperty("--y", 8 + Math.random() * 78 + "%");
-    c.style.setProperty("--arc", Math.random() * -120 + 20 + "px");
-    c.style.setProperty("--d", 1.2 + Math.random() * 0.8 + "s");
-    c.style.animationDelay = i * 0.09 + "s";
-    c.textContent = icons[i % icons.length];
-    layer.appendChild(c);
-    setTimeout(() => c.remove(), 3500);
-  }
   const wrap = document.querySelector(".book-wrap");
   wrap.style.visibility = "hidden";
-  setTimeout(() => { wrap.style.visibility = ""; wrap.classList.add("enter"); }, 1100);
+  setTimeout(() => { wrap.style.visibility = ""; wrap.classList.add("enter"); }, 450); // lands as the page opens
 }
 
 book.addEventListener("click", () => {
@@ -850,7 +842,6 @@ async function allOut() {
   $("cake-stage").classList.add("bright");
   cake.classList.add("celebrate");
   grandReveal();
-  setTimeout(() => heartBurst(120), 200);
   fx.rain(6500);
   setTimeout(() => { for (let i = 0; i < 5; i++) setTimeout(() => fx.firework(), i * 380); }, 1400);
 
