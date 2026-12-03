@@ -19,7 +19,7 @@ Then open http://localhost:8765
 
 To clear a test letter and draft saved in this browser, open http://localhost:8765/?reset (it never touches Firebase).
 
-**Shaking only works on a real iPhone over HTTPS**, so it has to be deployed to Vercel before you can test it.
+**Shaking only works on a real iPhone over HTTPS.** The live site is on GitHub Pages: https://pug-03.github.io/Birthday_Nampan/ (every push to `main` redeploys it in about a minute).
 
 ## What to edit
 | What | Where |
