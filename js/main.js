@@ -441,6 +441,7 @@ $("gate-form").addEventListener("submit", async (e) => {
   let sealed = false;
   try { sealed = await store.isSealed(); } catch (err) { console.warn(err); }
   if (sealed) showSealed(false);
+  else if (hasDraft()) resumeLetter();
   else startCard();
 });
 
@@ -850,20 +851,84 @@ let confirming = false;
 // keep a draft on this phone so nothing is lost if the page closes before sealing
 const DRAFT_KEY = "nampan-letter-draft";
 const fields = ["q1", "q2", "q3", "q4", "q5"];
+const timeNow = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+function setSaved(text) {
+  const el = $("autosave");
+  el.textContent = text;
+  el.classList.add("flash");
+  clearTimeout(setSaved.t);
+  setSaved.t = setTimeout(() => el.classList.remove("flash"), 900);
+}
 function saveDraft() {
-  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(Object.fromEntries(fields.map((id) => [id, $(id).value])))); } catch {}
-}
-function loadDraft() {
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}");
-    fields.forEach((id) => { if (d[id]) $(id).value = d[id]; });
-  } catch {}
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(Object.fromEntries(fields.map((id) => [id, $(id).value]))));
+    setSaved(`Saved on this phone · ${timeNow()}`);
+  } catch {
+    $("autosave").textContent = "Couldn't save on this phone (private browsing?) — keep this page open";
+  }
 }
-fields.forEach((id) => $(id).addEventListener("input", saveDraft));
+function readDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}"); } catch { return {}; }
+}
+function hasDraft() { return fields.some((id) => (readDraft()[id] || "").trim()); }
+function loadDraft() {
+  const d = readDraft();
+  fields.forEach((id) => { if (d[id]) $(id).value = d[id]; });
+  if (hasDraft()) setSaved("Your letter is just as you left it ♡");
+}
+let draftTimer;
+fields.forEach((id) => $(id).addEventListener("input", () => {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(saveDraft, 400);
+  draftDirty = true;
+  clearTimeout(draftImageTimer);
+  draftImageTimer = setTimeout(renderDraftImage, 1500);
+}));
+// iPhone can close the tab at any time once it's in the background
+addEventListener("pagehide", () => { if (!form.hidden) saveDraft(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && !form.hidden) saveDraft(); });
+
+// a picture of the letter so far, re-drawn a moment after she stops typing
+let draftDirty = true;
+let draftImageTimer;
+function letterSpec(answers, intro) {
+  const titles = ["Who I am right now", "What I want to achieve this year", "My dreams for my life", "Something I never want to forget", "A message to 18-year-old me"];
+  return {
+    heading: "Dear Future Me,",
+    intro,
+    sections: titles.map((t, i) => [t, (answers[i] || "").trim()]).filter(([, txt]) => txt),
+    sign: "— Nampan, age 17",
+    footer: "Written on my 17th birthday · 4 December 2026",
+  };
+}
+async function renderDraftImage() {
+  if (form.hidden) return;
+  draftDirty = false;
+  await prepareKeepsake("draft", letterSpec(fields.map((id) => $(id).value), "To be opened on my 18th birthday, 4 December 2027."), "Nampan-letter-to-future-me.png");
+}
+$("save-draft").addEventListener("click", async () => {
+  if (!fields.some((id) => $(id).value.trim())) {
+    setSaved("Write a little first, then you can save a picture of it ♡");
+    return;
+  }
+  if (draftDirty || !keepsakes.draft) { clearTimeout(draftImageTimer); await renderDraftImage(); }
+  saveKeepsake("draft");
+});
 
 function startLetter() {
   loadDraft();
   show("letter");
+}
+// coming back after the page was closed mid-letter: skip straight to the paper
+function resumeLetter() {
+  loadDraft();
+  envelope.classList.add("open");
+  $("env-stage").hidden = true;
+  $("env-hint").hidden = true;
+  $("env-over").textContent = "Written on your 17th birthday";
+  form.hidden = false;
+  show("letter");
+  renderDraftImage();
 }
 
 envelope.addEventListener("click", async () => {
@@ -886,6 +951,7 @@ envelope.addEventListener("click", async () => {
   $("env-over").textContent = "Written on your 17th birthday";
   form.hidden = false;
   form.classList.add("unfold");
+  renderDraftImage();
 });
 
 form.addEventListener("submit", async (e) => {
@@ -894,6 +960,7 @@ form.addEventListener("submit", async (e) => {
     confirming = true;
     $("seal-warn").hidden = false;
     $("seal-cancel").hidden = false;
+    $("save-draft").hidden = true;
     $("seal-btn").textContent = "Yes, seal it ♡";
     $("seal-warn").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
@@ -919,6 +986,8 @@ form.addEventListener("submit", async (e) => {
     return;
   }
   try { localStorage.removeItem(DRAFT_KEY); } catch {}
+  clearTimeout(draftTimer);
+  clearTimeout(draftImageTimer);
   await sealAnimation();
   showSealed(true);
 });
@@ -927,6 +996,7 @@ $("seal-cancel").addEventListener("click", () => {
   confirming = false;
   $("seal-warn").hidden = true;
   $("seal-cancel").hidden = true;
+  $("save-draft").hidden = false;
   $("seal-btn").textContent = "Seal my letter";
 });
 
@@ -1074,27 +1144,40 @@ async function drawKeepsake({ heading, intro, sections, sign, footer }) {
   ]).catch(() => {});
   const Wd = 1080, pad = 110, inner = Wd - pad * 2;
   const meas = document.createElement("canvas").getContext("2d");
+  // Break into words with Intl.Segmenter (Thai is written without spaces),
+  // and split anything still too wide character by character, so no line can
+  // ever run off the picture.
+  const seg = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "word" }) : null;
+  const pieces = (para) => seg ? [...seg.segment(para)].map((s) => s.segment) : para.split(/(\s+)/);
   const wrap = (text, font, width) => {
     meas.font = font;
+    const fits = (s) => meas.measureText(s).width <= width;
     const out = [];
-    for (const para of String(text).split("\n")) {
+    for (const para of String(text).replace(/\r/g, "").split("\n")) {
       let line = "";
-      for (const word of para.split(/\s+/)) {
-        const test = line ? line + " " + word : word;
-        if (meas.measureText(test).width > width && line) { out.push(line); line = word; }
-        else line = test;
+      for (const piece of pieces(para)) {
+        if (fits(line + piece)) { line += piece; continue; }
+        if (line.trim()) out.push(line.trimEnd());
+        line = /^\s+$/.test(piece) ? "" : piece;
+        while (!fits(line)) { // a single piece wider than the page
+          let n = line.length - 1;
+          while (n > 1 && !fits(line.slice(0, n))) n--;
+          out.push(line.slice(0, n));
+          line = line.slice(n);
+        }
       }
-      out.push(line);
+      out.push(line.trimEnd());
     }
     return out;
   };
+  const TH = '"Sukhumvit Set", Thonburi, "Noto Sans Thai", sans-serif'; // Thai letters fall back here
   const F = {
-    head: '104px "Great Vibes", cursive',
-    intro: 'italic 40px "Cormorant Garamond", serif',
-    h: '70px "Great Vibes", cursive',
-    body: '44px "Cormorant Garamond", serif',
-    sign: '72px "Great Vibes", cursive',
-    foot: '600 26px "Cormorant Garamond", serif',
+    head: `104px "Great Vibes", ${TH}`,
+    intro: `italic 40px "Cormorant Garamond", ${TH}`,
+    h: `70px "Great Vibes", ${TH}`,
+    body: `44px "Cormorant Garamond", ${TH}`,
+    sign: `72px "Great Vibes", ${TH}`,
+    foot: `600 26px "Cormorant Garamond", ${TH}`,
   };
   // lay out first to know the height
   const blocks = [];
@@ -1109,9 +1192,12 @@ async function drawKeepsake({ heading, intro, sections, sign, footer }) {
   blocks.push({ t: "right", font: F.sign, color: "#c9497a", lines: sign.split("\n"), lh: 84, gap: 30 }); y += sign.split("\n").length * 84 + 30;
   const Ht = Math.max(1920, y + 260);
 
+  // iPhone refuses canvases above ~16.7 million pixels; shrink very long letters
+  const k = Math.min(1, 14000 / Ht);
   const cv = document.createElement("canvas");
-  cv.width = Wd; cv.height = Ht;
+  cv.width = Math.round(Wd * k); cv.height = Math.round(Ht * k);
   const c = cv.getContext("2d");
+  c.scale(k, k);
   const bg = c.createLinearGradient(0, 0, Wd, Ht);
   bg.addColorStop(0, "#ffe3ee"); bg.addColorStop(0.5, "#fff5f8"); bg.addColorStop(1, "#ffc9dd");
   c.fillStyle = bg; c.fillRect(0, 0, Wd, Ht);
@@ -1150,9 +1236,13 @@ async function drawKeepsake({ heading, intro, sections, sign, footer }) {
 }
 
 const keepsakes = {};
+const keepsakeRuns = {};
 async function prepareKeepsake(key, spec, filename) {
+  const run = (keepsakeRuns[key] = (keepsakeRuns[key] || 0) + 1);
   try {
     const blob = await drawKeepsake(spec);
+    if (!blob || run !== keepsakeRuns[key]) return; // a newer picture is on its way
+    if (keepsakes[key]) URL.revokeObjectURL(keepsakes[key].url);
     keepsakes[key] = { blob, file: new File([blob], filename, { type: "image/png" }), url: URL.createObjectURL(blob) };
   } catch (err) { console.warn("keepsake", err); }
 }
