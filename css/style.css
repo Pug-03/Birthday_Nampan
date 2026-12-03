@@ -33,9 +33,15 @@ body {
     radial-gradient(120% 90% at 50% -10%, var(--pink-200) 0%, transparent 55%),
     radial-gradient(100% 80% at 90% 110%, var(--pink-300) 0%, transparent 50%),
     linear-gradient(160deg, var(--pink-50) 0%, var(--pink-100) 45%, #ffeaf2 100%);
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: break-word;
+}
+/* iPhone ignores background-attachment: fixed, so the backdrop is its own
+   fixed layer: long pages (the letter) never scroll past the pink */
+html { background: #ffeaf2; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: inherit;
 }
 p { text-wrap: pretty; }
 
@@ -389,6 +395,9 @@ body.lights-out .overline { color: var(--gold); }
 body.lights-out .lead, body.lights-out .note { color: #ffe9f1; }
 
 .cake-stage { position: relative; inline-size: min(90vw, 24rem); margin-block-start: 40px; }
+/* the spinning rays are wider than the phone; never let them make the page scroll sideways */
+#cake { overflow: hidden; overflow: clip; }
+html, body { overflow-x: clip; }
 .rays {
   position: absolute; inset: -45% -40% -20%; pointer-events: none;
   background: repeating-conic-gradient(from 0deg at 50% 45%, rgb(255 226 170 / 0) 0deg 9deg, rgb(255 226 170 / .3) 9deg 13deg);
