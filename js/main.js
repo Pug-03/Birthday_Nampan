@@ -1213,6 +1213,16 @@ if (!(window.CSS && CSS.supports("field-sizing", "content"))) {
    iPhone share sheet ("Save Image"). Falls back to a dialog
    where she can press-and-hold the picture.
    ============================================================ */
+function drawHeart(c, x, y, s) {
+  const k = s / 32; // same path as the SVG heart on the card (viewBox 32 x 29)
+  c.save();
+  c.translate(x, y); c.scale(k, k);
+  c.fillStyle = "#d4568a";
+  c.fill(new Path2D("M16 28.5C6.5 21.6 1 16.2 1 9.6 1 4.9 4.6 1.2 9.1 1.2c2.8 0 5.3 1.4 6.9 3.7 1.6-2.3 4.1-3.7 6.9-3.7C27.4 1.2 31 4.9 31 9.6c0 6.6-5.5 12-15 18.9z"));
+  c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 1.8; c.lineCap = "round";
+  c.stroke(new Path2D("M8.2 5.2c-2 .4-3.4 2.2-3.5 4.4"));
+  c.restore();
+}
 async function drawKeepsake({ heading, intro, sections, sign, footer }) {
   await Promise.all([
     document.fonts.load('96px "Great Vibes"'),
@@ -1266,8 +1276,13 @@ async function drawKeepsake({ heading, intro, sections, sign, footer }) {
     const l = wrap(txt, F.body, inner);
     blocks.push({ t: "left", font: F.body, color: "#5a3a49", lines: l, lh: 68 }); y += l.length * 68 + 18;
   }
-  blocks.push({ t: "right", font: F.sign, color: "#c9497a", lines: sign.split("\n"), lh: 84, gap: 30 }); y += sign.split("\n").length * 84 + 30;
-  const Ht = Math.max(1920, y + 260);
+  // a trailing ♥ is drawn as the same vector heart as on the card, not an emoji
+  const heart = /\s*♥\s*$/.test(sign);
+  const signLines = sign.replace(/\s*♥\s*$/, "").split("\n");
+  blocks.push({ t: "right", font: F.sign, color: "#c9497a", lines: signLines, lh: 84, gap: 30, heart }); y += signLines.length * 84 + 30;
+  // the picture is as tall as the words need (never shorter than 4:5), so the
+  // card isn't stretched into a tall, half-empty page
+  const Ht = Math.max(1350, y + 230);
 
   // iPhone refuses canvases above ~16.7 million pixels; shrink very long letters
   const k = Math.min(1, 14000 / Ht);
@@ -1303,7 +1318,15 @@ async function drawKeepsake({ heading, intro, sections, sign, footer }) {
     c.font = b.font; c.fillStyle = b.color;
     c.textAlign = b.t === "center" ? "center" : b.t === "right" ? "right" : "left";
     const x = b.t === "center" ? Wd / 2 : b.t === "right" ? Wd - pad : pad;
-    for (const line of b.lines) { y += b.lh; c.fillText(line, x, y - b.lh * 0.25); }
+    b.lines.forEach((line, i) => {
+      y += b.lh;
+      const base = y - b.lh * 0.25;
+      if (b.heart && i === b.lines.length - 1) {
+        const s = 46; // heart size
+        c.fillText(line, x - s - 14, base);
+        drawHeart(c, x - s, base - s * 0.86, s);
+      } else c.fillText(line, x, base);
+    });
     if (b.t === "center" && b.font === F.intro) y += 30;
     else if (b.font === F.body) y += 18;
   }
