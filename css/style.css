@@ -673,3 +673,17 @@ body .script-title.shimmer {
 
 /* Like the 3-months site, the romantic animations stay on even when the phone
    asks for reduced motion (Low Power Mode turns that on by default). */
+
+/* ---------- save to Photos ---------- */
+.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.save-dialog {
+  margin: auto; inline-size: min(92vw, 26rem); max-block-size: 92dvh;
+  border: 0; border-radius: 22px; padding: 22px 18px;
+  background: var(--paper); color: var(--ink); text-align: center;
+  box-shadow: 0 24px 60px rgb(90 30 60 / .4);
+}
+.save-dialog::backdrop { background: rgb(42 20 32 / .55); backdrop-filter: blur(4px); }
+.save-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.save-tip { font-size: 18px; color: var(--plum); }
+.save-dialog img { inline-size: 100%; max-block-size: 55dvh; object-fit: contain; border-radius: 12px; box-shadow: 0 8px 20px rgb(124 74 99 / .25); -webkit-touch-callout: default; }
+#read .btn { margin-block-start: 4px; }

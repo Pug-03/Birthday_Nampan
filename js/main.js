@@ -907,3 +907,149 @@ if (!(window.CSS && CSS.supports("field-sizing", "content"))) {
   $("letter-form").addEventListener("animationend", regrowAll);
   window.__regrow = regrowAll;
 }
+
+/* ============================================================
+   Save to Photos — draws a keepsake picture, then opens the
+   iPhone share sheet ("Save Image"). Falls back to a dialog
+   where she can press-and-hold the picture.
+   ============================================================ */
+async function drawKeepsake({ heading, intro, sections, sign, footer }) {
+  await Promise.all([
+    document.fonts.load('96px "Great Vibes"'),
+    document.fonts.load('44px "Cormorant Garamond"'),
+    document.fonts.load('italic 40px "Cormorant Garamond"'),
+  ]).catch(() => {});
+  const Wd = 1080, pad = 110, inner = Wd - pad * 2;
+  const meas = document.createElement("canvas").getContext("2d");
+  const wrap = (text, font, width) => {
+    meas.font = font;
+    const out = [];
+    for (const para of String(text).split("\n")) {
+      let line = "";
+      for (const word of para.split(/\s+/)) {
+        const test = line ? line + " " + word : word;
+        if (meas.measureText(test).width > width && line) { out.push(line); line = word; }
+        else line = test;
+      }
+      out.push(line);
+    }
+    return out;
+  };
+  const F = {
+    head: '104px "Great Vibes", cursive',
+    intro: 'italic 40px "Cormorant Garamond", serif',
+    h: '70px "Great Vibes", cursive',
+    body: '44px "Cormorant Garamond", serif',
+    sign: '72px "Great Vibes", cursive',
+    foot: '600 26px "Cormorant Garamond", serif',
+  };
+  // lay out first to know the height
+  const blocks = [];
+  let y = 250;
+  blocks.push({ t: "center", font: F.head, color: "#c9497a", lines: [heading], lh: 120 }); y += 120;
+  if (intro) { const l = wrap(intro, F.intro, inner); blocks.push({ t: "center", font: F.intro, color: "#7c4a63", lines: l, lh: 56 }); y += l.length * 56 + 30; }
+  for (const [h, txt] of sections) {
+    if (h) { blocks.push({ t: "left", font: F.h, color: "#b94d76", lines: [h], lh: 86, gap: 26 }); y += 112; }
+    const l = wrap(txt, F.body, inner);
+    blocks.push({ t: "left", font: F.body, color: "#5a3a49", lines: l, lh: 68 }); y += l.length * 68 + 18;
+  }
+  blocks.push({ t: "right", font: F.sign, color: "#c9497a", lines: sign.split("\n"), lh: 84, gap: 30 }); y += sign.split("\n").length * 84 + 30;
+  const Ht = Math.max(1920, y + 260);
+
+  const cv = document.createElement("canvas");
+  cv.width = Wd; cv.height = Ht;
+  const c = cv.getContext("2d");
+  const bg = c.createLinearGradient(0, 0, Wd, Ht);
+  bg.addColorStop(0, "#ffe3ee"); bg.addColorStop(0.5, "#fff5f8"); bg.addColorStop(1, "#ffc9dd");
+  c.fillStyle = bg; c.fillRect(0, 0, Wd, Ht);
+  // scattered hearts
+  c.font = '40px serif';
+  for (let i = 0; i < 40; i++) {
+    c.globalAlpha = 0.12 + Math.random() * 0.2;
+    c.fillStyle = Math.random() < 0.5 ? "#ff8fb8" : "#e8b96a";
+    c.font = `${24 + Math.random() * 40}px serif`;
+    c.fillText(Math.random() < 0.7 ? "♥︎" : "✦", Math.random() * Wd, Math.random() * Ht);
+  }
+  c.globalAlpha = 1;
+  // paper
+  const px = 50, py = 120, pw = Wd - 100, ph = Ht - 240;
+  c.save();
+  c.shadowColor = "rgba(124,74,99,.28)"; c.shadowBlur = 50; c.shadowOffsetY = 18;
+  c.fillStyle = "#fffaf6";
+  c.beginPath(); c.roundRect(px, py, pw, ph, 36); c.fill();
+  c.restore();
+  c.strokeStyle = "rgba(232,185,106,.7)"; c.lineWidth = 3;
+  c.beginPath(); c.roundRect(px + 22, py + 22, pw - 44, ph - 44, 22); c.stroke();
+  // text
+  y = 250;
+  for (const b of blocks) {
+    y += b.gap || 0;
+    c.font = b.font; c.fillStyle = b.color;
+    c.textAlign = b.t === "center" ? "center" : b.t === "right" ? "right" : "left";
+    const x = b.t === "center" ? Wd / 2 : b.t === "right" ? Wd - pad : pad;
+    for (const line of b.lines) { y += b.lh; c.fillText(line, x, y - b.lh * 0.25); }
+    if (b.t === "center" && b.font === F.intro) y += 30;
+    else if (b.font === F.body) y += 18;
+  }
+  c.font = F.foot; c.fillStyle = "#7c4a63"; c.textAlign = "center";
+  c.fillText(footer.toUpperCase().split("").join(" "), Wd / 2, Ht - 160);
+  return new Promise((res) => cv.toBlob(res, "image/png"));
+}
+
+const keepsakes = {};
+async function prepareKeepsake(key, spec, filename) {
+  try {
+    const blob = await drawKeepsake(spec);
+    keepsakes[key] = { blob, file: new File([blob], filename, { type: "image/png" }), url: URL.createObjectURL(blob) };
+  } catch (err) { console.warn("keepsake", err); }
+}
+
+async function saveKeepsake(key) {
+  const k = keepsakes[key];
+  if (!k) return;
+  // call share straight away so iPhone still counts it as part of the tap
+  if (navigator.canShare && navigator.canShare({ files: [k.file] })) {
+    try { await navigator.share({ files: [k.file] }); return; }
+    catch (err) { if (err && err.name === "AbortError") return; }
+  }
+  $("save-img").src = k.url;
+  $("save-download").href = k.url;
+  $("save-download").download = k.file.name;
+  $("save-dialog").showModal();
+}
+$("save-close").addEventListener("click", () => $("save-dialog").close());
+$("save-dialog").addEventListener("click", (e) => { if (e.target === $("save-dialog")) $("save-dialog").close(); });
+
+// the birthday card
+function cardSpec() {
+  const ps = [...document.querySelectorAll(".book-page p")];
+  return {
+    heading: "Happy Birthday",
+    intro: "Nampan · 17",
+    sections: [[ps[0].textContent.trim(), ps.slice(1, -1).map((p) => p.textContent.trim()).join("\n\n")]],
+    sign: ps[ps.length - 1].innerText.trim(),
+    footer: "4 December 2026 · 8 months of us",
+  };
+}
+$("save-card").addEventListener("click", () => saveKeepsake("card"));
+new MutationObserver(() => {
+  if (book.classList.contains("open") && !keepsakes.card) {
+    resolveCardKeepsake(prepareKeepsake("card", cardSpec(), "Nampan-17th-birthday-card.png"));
+  }
+}).observe(book, { attributes: true, attributeFilter: ["class"] });
+
+// the letter, once it opens next year
+$("save-letter").addEventListener("click", () => saveKeepsake("letter"));
+new MutationObserver(() => {
+  if ($("read").classList.contains("active") && !keepsakes.letter) {
+    const body = $("read-body");
+    const hs = [...body.querySelectorAll("h3")];
+    prepareKeepsake("letter", {
+      heading: "Dear Future Me,",
+      intro: body.querySelector(".paper-intro")?.textContent || "",
+      sections: hs.map((h) => [h.textContent, h.nextElementSibling.textContent]),
+      sign: "— Nampan, age 17",
+      footer: "Opened on my 18th birthday",
+    }, "Nampan-letter-to-future-me.png").then(() => popIn($("save-letter")));
+  }
+}).observe($("read"), { attributes: true, attributeFilter: ["class"] });

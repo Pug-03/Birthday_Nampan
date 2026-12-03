@@ -226,6 +226,17 @@
     </svg>
   </button>
 
+  <!-- fallback when the share sheet isn't available -->
+  <dialog id="save-dialog" class="save-dialog" aria-labelledby="save-dialog-title">
+    <h2 id="save-dialog-title" class="script-title small">Keep it forever</h2>
+    <p class="save-tip">Press and hold the picture, then tap <strong>Save to Photos</strong>.</p>
+    <img id="save-img" alt="Your keepsake image" />
+    <div class="actions">
+      <a class="btn ghost" id="save-download" download>Download</a>
+      <button class="btn" id="save-close" type="button">Done</button>
+    </div>
+  </dialog>
+
   <script src="js/config.js"></script>
   <script src="js/main.js"></script>
 </body>
