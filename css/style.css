@@ -77,7 +77,7 @@ p { text-wrap: pretty; }
 @keyframes bokehRise {
   0%   { opacity: 0; transform: translate(0, 0) scale(.8); }
   20%, 80% { opacity: var(--max-opacity, .5); }
-  100% { opacity: 0; transform: translate(var(--drift, 30px), -60dvh) scale(1.2); }
+  100% { opacity: 0; transform: translate(var(--drift, 30px), -5dvh) scale(1.2); }
 }
 @keyframes floatUp {
   0%   { opacity: 0; transform: translateY(0) translateX(0) rotate(0deg) scale(.6); }
@@ -362,12 +362,15 @@ body.fast-room #room { transition-duration: .45s; }
 .book.open .book-cover > *, .book.open .book-cover::before { animation: coverFade 1s linear forwards; }
 @keyframes coverFade { 0%, 74% { opacity: 1; } 100% { opacity: 0; } }
 /* real card thickness: the two faces sit 4px apart, joined by a stock edge */
-.cover-front { transform: translateZ(4px); }
+.cover-front { transform: translateZ(6px); }
 .book-cover::before {
-  content: ""; position: absolute; inset-block: 10px; left: calc(100% - 4px); inline-size: 8px;
+  content: ""; position: absolute; inset-block: 8px; left: calc(100% - 6px); inline-size: 12px;
   transform: rotateY(90deg);
-  background: linear-gradient(90deg, #a84670 0 18%, #fff3f6 18% 30%, #f6dfe8 30% 70%, #fff3f6 70% 82%, #ffc2d8 82%);
-  border-radius: 2px;
+  /* layered card stock: rose cover, cream core with fine paper lines, pink lining */
+  background:
+    repeating-linear-gradient(90deg, transparent 0 2px, rgb(201 150 170 / .25) 2px 2.5px) 2px 0 / calc(100% - 4px) 100% no-repeat,
+    linear-gradient(90deg, #a84670 0 14%, #fff6f0 14% 86%, #ffc2d8 86%);
+  border-radius: 3px;
 }
 .cover-face {
   position: absolute; inset: 0; border-radius: 16px;
@@ -404,7 +407,7 @@ body.fast-room #room { transition-duration: .45s; }
   filter: drop-shadow(0 1px 0 rgb(90 20 50 / .45)) drop-shadow(0 4px 10px rgb(90 20 50 / .3));
 }
 .cover-back {
-  transform: rotateY(180deg) translateZ(4px);
+  transform: rotateY(180deg) translateZ(6px);
   display: grid; place-items: center;
   background:
     radial-gradient(circle, rgb(255 255 255 / .5) 1.5px, transparent 2px) 0 0 / 16px 16px,
@@ -666,6 +669,9 @@ body .script-title.shimmer {
   background: linear-gradient(100deg, #c9497a 22%, #d99a4a 42%, #f0c27a 50%, #d99a4a 58%, #c9497a 78%) 0 0 / 260% 100%;
   -webkit-background-clip: text; background-clip: text;
   color: transparent; text-shadow: none;
+  /* script swashes and the "!" reach outside the text box; give the gradient
+     room so background-clip doesn't cut them off */
+  padding: .12em .4em .22em; margin: -.12em -.4em -.22em;
   filter: drop-shadow(0 3px 10px rgb(231 119 155 / .35));
   animation: write 1.9s cubic-bezier(.45, 0, .2, 1) both, shimmer 3.2s linear 1.9s infinite;
 }
@@ -769,8 +775,8 @@ body .script-title.shimmer {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .38 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     linear-gradient(180deg, #ffd6e5, #ffb3cf 70%, #ff9fc2);
   /* triangle with softly rounded corners (a mask keeps the edges anti-aliased) */
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q0 0 6 0H94Q100 0 100 6L54 55Q50 59.5 46 55Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q0 0 6 0H94Q100 0 100 6L54 55Q50 59.5 46 55Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100L54 55Q50 59.5 46 55Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100L54 55Q50 59.5 46 55Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   transform-origin: top center;
   /* perspective in the transform itself, so the flap really turns in 3D
      instead of squashing flat */

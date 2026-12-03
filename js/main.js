@@ -386,7 +386,6 @@ const music = $("bg-music");
 const musicToggle = $("music-toggle");
 let musicAvailable = true;
 let musicOn = false;
-let musicHeld = false; // paused just for the candles
 music.addEventListener("error", () => { musicAvailable = false; musicToggle.hidden = true; });
 function startMusic() {
   if (!musicAvailable || musicOn) return;
