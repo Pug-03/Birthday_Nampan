@@ -1152,7 +1152,7 @@ function cardSpec() {
     heading: "Happy Birthday",
     intro: "Nampan · 17",
     sections: [[ps[0].textContent.trim(), ps.slice(1, -1).map((p) => p.textContent.trim()).join("\n\n")]],
-    sign: ps[ps.length - 1].innerText.trim(),
+    sign: ps[ps.length - 1].innerText.trim() + " ♥",
     footer: "4 December 2026 · 8 months of us",
   };
 }

@@ -252,6 +252,14 @@ body.fast-room #room { transition-duration: .45s; }
 .book.open .book-page > :nth-child(4) { transition-delay: 1.06s; }
 .page-hi, .page-sign { font-family: var(--font-script); color: #c9497a; font-size: clamp(30px, 8vw, 38px); line-height: 1.1; }
 .page-sign { text-align: end; }
+.sign-heart {
+  display: inline-block; inline-size: .62em; block-size: auto; margin-inline-start: .2em;
+  vertical-align: -.02em;
+  filter: drop-shadow(0 2px 3px rgb(185 77 118 / .35));
+  transform-origin: 50% 60%;
+}
+.book.open .sign-heart { animation: heartBeat 1.6s ease-in-out 1.9s infinite; }
+@keyframes heartBeat { 0%, 40%, 100% { scale: 1; } 15% { scale: 1.18; } 28% { scale: .96; } }
 
 .book-cover {
   transform-origin: left center; transform-style: preserve-3d;
