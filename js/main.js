@@ -495,9 +495,10 @@ const candles = [];
   const colors = ["#ff8fb8", "#f7d9a0", "#ffffff", "#e7779b", "#c7a6e8"];
   // three staggered rows (6 + 6 + 5 = 17), back rows higher so every flame shows
   const rows = [
-    { n: 6, bottom: 24, h: 22, pos: (i) => (i + 0.5) / 6 },
-    { n: 6, bottom: 12, h: 27, pos: (i) => (i + 1) / 7 },
-    { n: 5, bottom: 0, h: 32, pos: (i) => (i + 0.5) / 5 },
+    // rows follow the oval top of the cake: the back row is narrower, like real perspective
+    { n: 6, bottom: 26, h: 24, pos: (i) => 0.13 + ((i + 0.5) / 6) * 0.74 },
+    { n: 6, bottom: 13, h: 28, pos: (i) => 0.04 + ((i + 1) / 7) * 0.92 },
+    { n: 5, bottom: 1, h: 32, pos: (i) => (i + 0.5) / 5 },
   ];
   let k = 0;
   rows.forEach((row, r) => {
