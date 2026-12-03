@@ -490,6 +490,34 @@ $("to-cake").addEventListener("click", () => startCake());
    ============================================================ */
 const cake = $("cake-el");
 const candles = [];
+// Icing drips and pearl piping, placed along each tier's elliptical curve.
+(function decorateCake() {
+  const lengths = [9, 4, 14, 6, 11, 3, 16, 7, 12, 5];
+  const arc = (x) => Math.sqrt(Math.max(0, 1 - (2 * x - 1) ** 2));
+  const tiers = [["t3", 27.6, 30], ["t2", 28.3, 23], ["t1", 26.8, 17]];
+  tiers.forEach(([name, e, pearls], ti) => {
+    const tier = document.querySelector(`.tier.${name}`);
+    const row = document.querySelector(`.pearls.p${name.slice(1)}`);
+    for (let i = 0, n = 32; i <= n; i++) {
+      const x = i / n;
+      const d = document.createElement("span");
+      d.className = "drip";
+      d.style.left = `${x * 100}%`;
+      d.style.width = `${3.4 + (i % 3) * 0.9}%`;
+      d.style.height = `${e * arc(x) + 6 + lengths[(i + ti * 3) % lengths.length]}%`;
+      tier.prepend(d);
+    }
+    for (let i = 0; i < pearls; i++) {
+      const x = (i + 0.5) / pearls;
+      const p = document.createElement("span");
+      p.className = "pearl";
+      p.style.left = `${x * 100}%`;
+      p.style.top = `${100 - e + e * arc(x)}%`;
+      row.append(p);
+    }
+  });
+})();
+
 (function buildCandles() {
   const box = $("candles");
   const colors = ["#ff8fb8", "#f7d9a0", "#ffffff", "#e7779b", "#c7a6e8"];
