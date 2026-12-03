@@ -3,7 +3,7 @@
 Birthday website in the same pastel-pink style as the "3 months" site. All on-screen text is in English.
 
 ## Flow
-1. Enter the 6-digit code (currently `000000`)
+1. Enter the 6-digit code
 2. A stream of cards flies across the screen, then the birthday card lands. Tap it to open.
 3. Cake: tap **Light the candles**. The room goes dark and 17 candles light up one by one, then a 6-second "Make a wish" ring runs.
 4. Tap **I made my wish**, then **shake the phone** to blow out the candles. If shaking doesn't work, she can tap instead.
@@ -24,7 +24,7 @@ To clear a test letter and draft saved in this browser, open http://localhost:87
 ## What to edit
 | What | Where |
 |---|---|
-| 6-digit code | `js/config.js` → `PIN_HASH` (run `printf '123456' \| shasum -a 256` in Terminal and paste the result) |
+| 6-digit codes | `js/config.js` → `PIN_HASHES`, one line per accepted code (run `printf '123456' \| shasum -a 256` in Terminal and paste the result) |
 | Card message | `index.html`, the `book-page` section |
 | Letter prompts | `index.html`, the `letter-form` section |
 | Music | Put a file at `media/music.m4a` (a mute button appears automatically) |

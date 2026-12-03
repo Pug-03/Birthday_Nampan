@@ -498,7 +498,7 @@ $("gate-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (gateBusy) return;
   gateBusy = true;
-  const ok = (await sha256(code)) === window.PIN_HASH;
+  const ok = (window.PIN_HASHES || [window.PIN_HASH]).includes(await sha256(code));
   if (!ok) gateBusy = false;
   if (!ok) {
     $("gate-error").hidden = false;
