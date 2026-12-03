@@ -6,7 +6,7 @@ Birthday website in the same pastel-pink style as the "3 months" site. All on-sc
 1. Enter the 6-digit code (currently `000000`)
 2. A stream of cards flies across the screen, then the birthday card lands. Tap it to open.
 3. Cake: tap **Light the candles**. The room goes dark and 17 candles light up one by one, then a 6-second "Make a wish" ring runs.
-4. Tap **I made my wish**, then **shake the phone** to blow out the candles. If shaking doesn't work, she can blow into the mic or tap instead.
+4. Tap **I made my wish**, then **shake the phone** to blow out the candles. If shaking doesn't work, she can tap instead.
 5. Envelope: tap it to open, then write a letter to her future self and tap **Seal my letter**.
 6. The letter is sealed until **4 Dec 2027, 00:00 Bangkok time**. The page shows a countdown, and from that moment she can open and read it.
 

@@ -637,7 +637,7 @@ function startCake() {
   $("cake-over").textContent = "Make it glow";
   $("cake-title").textContent = "Your Birthday Cake";
   $("cake-msg").textContent = "17 little candles, one for every year of you.";
-  ["blow-btn", "mic-btn", "tap-btn", "to-letter"].forEach((id) => { $(id).hidden = true; });
+  ["blow-btn", "tap-btn", "to-letter"].forEach((id) => { $(id).hidden = true; });
   $("blow-note").hidden = true;
   $("wish-ring").hidden = true;
   $("light-btn").hidden = false;
@@ -695,12 +695,11 @@ $("light-btn").addEventListener("click", async () => {
   popIn($("blow-btn"));
 });
 
-/* --- blowing: shake the phone (primary), mic or tap as backups --- */
+/* --- blowing: shake the phone, with tap as a backup --- */
 let motionOn = false;
 let lastHit = 0;
 let wind = 0;
 let windRaf = 0;
-let micStop = null;
 
 function setWind(v) {
   wind = Math.max(-40, Math.min(40, v));
@@ -748,69 +747,22 @@ $("blow-btn").addEventListener("click", () => {
   $("cake-title").textContent = "Blow Them Out!";
   $("cake-msg").textContent = "Shake your phone to blow out the candles!";
 
-  // shake and blow both work at the same time
-  const micOn = micState === "granted" ? startMic() : Promise.resolve(false);
-  // a moment of quiet while she blows, so the song can't be heard as a breath
-  if (micState === "granted" && musicOn) { music.pause(); musicHeld = true; }
-  Promise.all([ask.catch(() => "denied"), micOn]).then(([state, mic]) => {
-    if (state === "granted") {
-      addEventListener("devicemotion", onMotion);
-      motionOn = true;
-    }
-    if (state === "granted" && mic) $("cake-msg").textContent = "Shake your phone or blow into it!";
-    else if (mic) $("cake-msg").textContent = "Blow into your phone to put them out!";
-    if (state !== "granted" && !mic) {
+  ask.catch(() => "denied").then((state) => {
+    if (state !== "granted") {
       showNote(state === "unsupported"
-        ? "This device has no motion sensor, so blow into the mic or tap instead."
-        : "Motion access was turned off, so blow into the mic or tap instead.");
-      popIn($("mic-btn"));
+        ? "This device has no motion sensor, so tap to blow instead."
+        : "Motion access was turned off, so tap to blow instead.");
       popIn($("tap-btn"));
       return;
     }
+    addEventListener("devicemotion", onMotion);
+    motionOn = true;
     setTimeout(() => { if (phase === "blowing") popIn($("tap-btn")); }, 8000);
   });
 });
 
 $("tap-btn").addEventListener("click", () => { setWind(25); blowOut(3); });
 
-// Listen to the mic: a strong breath blows candles out. The audio context is
-// created right away so it still counts as part of the tap on iPhone.
-function startMic() {
-  if (micStop) return Promise.resolve(true);
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC || !navigator.mediaDevices?.getUserMedia) return Promise.resolve(false);
-  const ctx = new AC();
-  ctx.resume(); // iPhone starts audio contexts suspended
-  return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } })
-    .then((stream) => {
-      const an = ctx.createAnalyser();
-      an.fftSize = 1024;
-      ctx.createMediaStreamSource(stream).connect(an);
-      const data = new Uint8Array(an.fftSize);
-      let raf, loud = 0;
-      const tick = () => {
-        an.getByteTimeDomainData(data);
-        let sum = 0;
-        for (const v of data) sum += (v - 128) * (v - 128);
-        const rms = Math.sqrt(sum / data.length);
-        if (rms > 12) setWind(rms * 0.8 * (Math.random() > 0.5 ? 1 : -1));
-        const now = performance.now();
-        // a real breath is loud for several frames in a row; talking or music isn't
-        loud = rms > 26 ? loud + 1 : 0;
-        if (loud >= 4 && now - lastHit > 220) { lastHit = now; blowOut(1); }
-        raf = requestAnimationFrame(tick);
-      };
-      tick();
-      micStop = () => { cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); ctx.close(); micStop = null; };
-      return true;
-    })
-    .catch(() => { ctx.close(); return false; });
-}
-$("mic-btn").addEventListener("click", async () => {
-  $("mic-btn").hidden = true;
-  if (await startMic()) showNote("Blow gently into the bottom of your phone ♡");
-  else showNote("Couldn't use the mic, so just tap to blow ♡");
-});
 
 // stop blowing before they're all out and the candles come back, like trick candles
 const RELIGHT_MS = 2200;
@@ -865,10 +817,8 @@ function blowOut(n) {
 
 async function allOut() {
   phase = "done";
-  if (musicHeld) { musicHeld = false; setTimeout(() => music.play().catch(() => {}), 2600); } // the song returns with the fireworks
   if (motionOn) { removeEventListener("devicemotion", onMotion); motionOn = false; }
-  if (micStop) { micStop(); micStop = null; }
-  ["mic-btn", "tap-btn"].forEach((id) => { $(id).hidden = true; });
+  $("tap-btn").hidden = true;
   $("blow-note").hidden = true;
   fx.embers(null);
   cake.classList.remove("lit");
