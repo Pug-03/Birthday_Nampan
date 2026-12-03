@@ -773,10 +773,35 @@ body .script-title.shimmer {
 .env-stage.leave { animation: leave .6s ease forwards; }
 @keyframes leave { to { opacity: 0; transform: scale(1.2) translateY(-20px); } }
 
-.paper {
+/* the letter is written on the same keepsake stock as the birthday card */
+.card.paper {
+  position: relative;
   inline-size: min(100%, 36rem);
   text-align: start;
-  background: rgb(255 250 252 / .92);
+  padding: 38px clamp(22px, 6vw, 34px) 30px;
+  border: 1px solid #f1dfe4; border-radius: 18px;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .38 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 30% 0%, #fff, transparent 45%),
+    #fffaf6;
+  box-shadow:
+    inset 0 0 0 9px #fffaf6, inset 0 0 0 10px rgb(232 185 106 / .6),
+    inset 0 0 0 13px #fffaf6, inset 0 0 0 13.5px rgb(232 185 106 / .35),
+    1px 1px 0 #f0e2e6, 2px 2px 0 #e9d6dc, 3px 3px 0 #e2cad2, 4px 4px 0 #d9bdc7,
+    6px 20px 40px rgb(124 74 99 / .25);
+}
+/* little gold flowers in the corners, like the card */
+.card.paper::before, .card.paper::after {
+  content: "❀\FE0E"; position: absolute; top: 18px;
+  font-size: 18px; line-height: 1; color: #e8b96a; pointer-events: none;
+}
+.card.paper::before { left: 20px; }
+.card.paper::after { right: 20px; }
+.paper .script-title + .paper-intro::before { /* gold flourish under the title */
+  content: "✦"; display: block; margin: -2px auto 10px; inline-size: 9rem;
+  font-size: 12px; line-height: 1; color: #e8b96a; text-align: center;
+  background: linear-gradient(90deg, transparent, #e8b96a 30% 42%, transparent 42% 58%, #e8b96a 58% 70%, transparent) center / 100% 1px no-repeat;
 }
 .paper.unfold { animation: unfold .9s cubic-bezier(.2, .9, .3, 1.1) both; transform-origin: top; }
 @keyframes unfold { from { opacity: 0; transform: scaleY(.2) translateY(-30px); } }
@@ -796,7 +821,7 @@ body .script-title.shimmer {
 .autosave.flash { color: var(--rose-deep); }
 .paper .script-title { text-align: center; margin-block-end: 8px; }
 .paper-intro { font-size: 18px; color: var(--plum); text-align: center; margin-block-end: 6px; }
-.paper label { display: block; font-family: var(--font-script); font-size: clamp(28px, 7.5vw, 34px); color: var(--rose-deep); margin: 22px 0 4px; line-height: 1.1; }
+.paper label { display: block; font-family: var(--font-script); font-size: clamp(28px, 7.5vw, 34px); color: #c9497a; margin: 26px 0 4px; line-height: 1.1; text-wrap: balance; }
 .paper textarea {
   /* no box: just ruled lines that keep growing as she writes */
   display: block; inline-size: 100%;
