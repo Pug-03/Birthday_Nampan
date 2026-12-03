@@ -23,7 +23,30 @@
   <div id="particles-front" aria-hidden="true"></div>
 
   <!-- ============ 1. PASSWORD ============ -->
-  <section id="gate" class="screen active">
+  <!-- ============ 0. BEFORE WE BEGIN ============ -->
+  <section id="welcome" class="screen active">
+    <p class="overline">Before we begin</p>
+    <div class="card welcome-card">
+      <h1 class="script-title">Hello, Nampan</h1>
+      <p class="sub">Tick these so your surprise works its magic</p>
+      <ul class="perm-list">
+        <li><button type="button" class="perm" id="perm-sound" aria-describedby="perm-sound-d">
+          <span class="perm-ic" aria-hidden="true">♫&#xFE0E;</span>
+          <span class="perm-text"><strong>Sound</strong><span id="perm-sound-d">for our song</span></span>
+          <span class="perm-tick" aria-hidden="true"></span>
+        </button></li>
+        <li><button type="button" class="perm" id="perm-motion" aria-describedby="perm-motion-d">
+          <span class="perm-ic" aria-hidden="true">〰&#xFE0E;</span>
+          <span class="perm-text"><strong>Motion</strong><span id="perm-motion-d">shake your phone to blow out the candles</span></span>
+          <span class="perm-tick" aria-hidden="true"></span>
+        </button></li>
+      </ul>
+      <p class="perm-note" id="perm-note">Your phone will double-check each one. Tap <strong>Allow</strong> ♡</p>
+      <button type="button" class="btn" id="welcome-go">Continue</button>
+    </div>
+  </section>
+
+  <section id="gate" class="screen">
     <p class="overline">A little surprise for you</p>
     <form id="gate-form" class="card gate-card" autocomplete="off" novalidate>
       <h1 class="script-title">For Nampan</h1>
@@ -53,7 +76,6 @@
         </button>
       </div>
       <p id="gate-error" class="error" role="alert" hidden>Not quite, try again ♡</p>
-      <p class="gate-note">When your phone asks, tap <strong>Allow</strong> ♡ the cake will need it later</p>
     </form>
   </section>
 

@@ -45,7 +45,8 @@ const burstLayer = $("particles-front");
 
 // each screen gets its own atmosphere instead of the same rising hearts everywhere
 const AMBIENT = {
-  gate:   { motion: "up",      every: 420, size: [12, 34], dur: [9, 17],  icons: ["♡", "❤", "♥"],           colors: ["#ff8fb8", "#e7779b", "#ffaecd"] },
+  welcome:{ motion: "twinkle", every: 320, size: [8, 22],  dur: [2.4, 4.2], icons: ["✦", "✧", "♡"],        colors: ["#e8b96a", "#ff8fb8", "#ffffff"] },
+  gate:   { motion: "bokeh",   every: 420, size: [12, 40], dur: [7, 12],  icons: ["●"],                       colors: ["#ffd1e3", "#ffc9dd", "#ffffff", "#f7d9a0"] },
   card:   { motion: "twinkle", every: 260, size: [8, 22],  dur: [2.2, 4], icons: ["✦", "✧", "⋆", "★"],       colors: ["#e8b96a", "#f7d9a0", "#ffffff", "#ff8fb8"] },
   cake:   { motion: "bokeh",   every: 380, size: [14, 46], dur: [7, 12],  icons: ["●"],                       colors: ["#ffd1e3", "#f7d9a0", "#ffffff", "#ffc9dd"] },
   letter: { motion: "fall",    every: 380, size: [14, 28], dur: [8, 14],  icons: ["❀", "✿", "❁"],             colors: ["#ff8fb8", "#ffaecd", "#e7779b", "#ffd1e3"] },
@@ -82,7 +83,7 @@ function setAmbient(id) {
   ambientTimer = setInterval(spawnParticle, ambient.every);
   for (let i = 0; i < 10; i++) setTimeout(spawnParticle, i * 150);
 }
-setAmbient("gate");
+setAmbient("welcome");
 
 function grandReveal(icons = ["♡", "❤", "✦", "✿", "❀", "★"], colors = ["#ff8fb8", "#e7779b", "#f7d9a0", "#ffaecd", "#ffffff"]) {
   const flash = document.createElement("div");
@@ -453,25 +454,29 @@ function askMotion() {
     () => (motionState = "denied"),
   );
 }
-// The microphone is asked for at the same time (and released straight away),
-// so blowing works later without another pop-up.
-let micState = "unknown";
-function askMic() {
-  if (!navigator.mediaDevices?.getUserMedia) return Promise.resolve((micState = "unsupported"));
-  return navigator.mediaDevices.getUserMedia({ audio: true }).then(
-    (s) => { s.getTracks().forEach((t) => t.stop()); return (micState = "granted"); },
-    () => (micState = "denied"),
-  );
+/* ---------- 0. Before we begin: she ticks each permission herself ---------- */
+function setPerm(id, state, text) {
+  const b = $(id);
+  b.dataset.state = state;
+  if (text) $(id + "-d").textContent = text;
 }
-$("gate").addEventListener("click", () => {
-  if (motionState !== "unknown") return;
-  motionState = "asking";
-  // unlock audio inside this tap so the music can start once the code is right
-  if (musicAvailable && !musicOn) {
-    music.muted = true;
-    music.play().then(() => { if (!musicOn) music.pause(); music.muted = false; }, () => { music.muted = false; });
-  }
-  askMotion().finally(askMic);
+function unlockAudio() {
+  if (!musicAvailable || musicOn) return;
+  music.muted = true;
+  music.play().then(() => { if (!musicOn) music.pause(); music.muted = false; }, () => { music.muted = false; });
+}
+$("perm-sound").addEventListener("click", () => { unlockAudio(); setPerm("perm-sound", "on"); });
+$("perm-motion").addEventListener("click", () => {
+  if (motionState === "granted") return;
+  askMotion().then((s) => s === "granted"
+    ? setPerm("perm-motion", "on")
+    : setPerm("perm-motion", "off", s === "unsupported" ? "no motion sensor here, you can tap instead" : "not allowed, that's okay, you can tap instead"));
+});
+// already allowed (e.g. Android)? tick it straight away
+if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission !== "function") { motionState = "granted"; setPerm("perm-motion", "on"); }
+$("welcome-go").addEventListener("click", () => {
+  unlockAudio();
+  show("gate");
 });
 
 async function sha256(text) {
