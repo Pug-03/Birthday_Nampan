@@ -20,6 +20,35 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Switch screens with a crossfade: the old screen is pinned exactly where it
 // was on screen and fades out while the new one rises in, so nothing warps.
+/* ---------- haptics: a little tap felt in the hand ----------
+   Android: navigator.vibrate. iPhone has no vibrate API on the web, but
+   Safari (iOS 18+) gives a haptic tick when a switch toggle is flipped, so a
+   hidden switch is flipped from inside her taps. */
+const hapticSwitch = (() => {
+  const label = document.createElement("label");
+  label.setAttribute("aria-hidden", "true");
+  label.style.cssText = "position:fixed;inline-size:1px;block-size:1px;overflow:hidden;opacity:0;pointer-events:none;left:-9px;top:0";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.setAttribute("switch", "");
+  input.tabIndex = -1;
+  label.append(input);
+  document.body.append(label);
+  return label;
+})();
+let lastHaptic = 0;
+function haptic(ms = 10) {
+  const now = performance.now();
+  if (now - lastHaptic < 60) return; // one tick per tap
+  lastHaptic = now;
+  if (navigator.vibrate) { try { navigator.vibrate(ms); } catch {} return; }
+  hapticSwitch.click();
+}
+document.addEventListener("click", (e) => {
+  if (hapticSwitch.contains(e.target)) return;
+  if (e.target.closest("button, a.btn, .key")) haptic(10);
+}, true);
+
 // Where she last tapped: the next screen opens out from that point.
 let lastTap = { x: innerWidth / 2, y: innerHeight / 2, t: 0 };
 addEventListener("pointerdown", (e) => { lastTap = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { capture: true, passive: true });
@@ -808,6 +837,7 @@ function blowOut(n) {
 
 async function allOut() {
   phase = "done";
+  try { navigator.vibrate?.([30, 60, 30, 60, 80]); } catch {}
   if (motionOn) { removeEventListener("devicemotion", onMotion); motionOn = false; }
   $("tap-btn").hidden = true;
   $("blow-note").hidden = true;
