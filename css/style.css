@@ -10,7 +10,7 @@
   --pink-400: #ff8fb8;
   --rose:     #e7779b;
   --rose-deep:#b94d76;
-  --plum:     #7c4a63;
+  --plum:     #6f3f58;
   --gold:     #f7d9a0;
   --gold-deep:#e8b96a;
   --ink:      #5a3a49;
@@ -151,13 +151,13 @@ body.fast-room #room { transition-duration: .45s; }
   font-size: clamp(13px, 3.4vw, 17px);
   letter-spacing: .42em; text-indent: .42em;
   text-transform: uppercase;
-  color: #8f3d63; font-weight: 600;
+  color: #7a3355; font-weight: 600;
   transition: color 1s;
 }
 .script-title {
   font-family: var(--font-script); font-weight: 400;
   font-size: clamp(46px, 13vw, 82px); line-height: 1.05;
-  color: #c9497a;
+  color: #b63c6b;
   text-shadow: 0 3px 18px rgb(231 119 155 / .3);
   text-wrap: balance;
   transition: color 1s;
@@ -341,7 +341,7 @@ body.fast-room #room { transition-duration: .45s; }
 .book.open .book-page > :nth-child(2) { transition-delay: .72s; }
 .book.open .book-page > :nth-child(3) { transition-delay: .89s; }
 .book.open .book-page > :nth-child(4) { transition-delay: 1.06s; }
-.page-hi, .page-sign { font-family: var(--font-script); color: #c9497a; font-size: clamp(30px, 8vw, 38px); line-height: 1.1; }
+.page-hi, .page-sign { font-family: var(--font-script); color: #b63c6b; font-size: clamp(30px, 8vw, 38px); line-height: 1.1; }
 .page-sign { text-align: end; }
 .sign-heart {
   display: inline-block; inline-size: .62em; block-size: auto; margin-inline-start: .2em;
@@ -666,7 +666,7 @@ html, body { overflow-x: clip; }
 .script-title.write { animation: write 1.9s cubic-bezier(.45, 0, .2, 1) both; }
 @keyframes write { from { clip-path: inset(-20% 100% -20% -5%); } to { clip-path: inset(-20% -5% -20% -5%); } }
 body .script-title.shimmer {
-  background: linear-gradient(100deg, #c9497a 22%, #d99a4a 42%, #f0c27a 50%, #d99a4a 58%, #c9497a 78%) 0 0 / 260% 100%;
+  background: linear-gradient(100deg, #b63c6b 22%, #d99a4a 42%, #f0c27a 50%, #d99a4a 58%, #b63c6b 78%) 0 0 / 260% 100%;
   -webkit-background-clip: text; background-clip: text;
   color: transparent; text-shadow: none;
   /* script swashes and the "!" reach outside the text box; give the gradient
@@ -718,7 +718,7 @@ body .script-title.shimmer {
   inset: 8px 14px 6px !important;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .38 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), #fffaf6; border-radius: 8px !important;
   display: grid; place-items: start center; padding-block-start: 16px;
-  font-family: var(--font-script); font-size: 30px; color: #c9497a;
+  font-family: var(--font-script); font-size: 30px; color: #b63c6b;
   box-shadow: inset 0 0 0 6px #fffaf6, inset 0 0 0 7px rgb(232 185 106 / .55);
   /* going back in: a smooth slide down into the pocket */
   transition: transform .75s cubic-bezier(.45, 0, .55, 1);
@@ -752,7 +752,7 @@ body .script-title.shimmer {
   outline: 1.5px solid #e8b96a; outline-offset: -7px;
   box-shadow: 0 2px 4px rgb(124 74 99 / .25);
   rotate: 4deg;
-  color: #c9497a; line-height: 1;
+  color: #b63c6b; line-height: 1;
 }
 .env-stamp span { font-size: clamp(16px, 4.6vw, 22px); }
 .env-stamp small { font-family: var(--font-num); font-weight: 700; font-size: clamp(9px, 2.4vw, 11px); color: #8f3d63; }
@@ -876,7 +876,7 @@ body .script-title.shimmer {
 .autosave.flash { color: var(--rose-deep); }
 .paper .script-title { text-align: center; margin-block-end: 8px; }
 .paper-intro { font-size: 18px; color: var(--plum); text-align: center; margin-block-end: 6px; }
-.paper label { display: block; font-family: var(--font-script); font-size: clamp(28px, 7.5vw, 34px); color: #c9497a; margin: 26px 0 4px; line-height: 1.1; text-wrap: balance; }
+.paper label { display: block; font-family: var(--font-script); font-size: clamp(28px, 7.5vw, 34px); color: #b63c6b; margin: 26px 0 4px; line-height: 1.1; text-wrap: balance; }
 .paper textarea {
   /* no box: just ruled lines that keep growing as she writes */
   display: block; inline-size: 100%;
@@ -889,7 +889,7 @@ body .script-title.shimmer {
 }
 .paper textarea:focus-visible { outline: 0; background-image: repeating-linear-gradient(transparent 0 calc(2.1rem - 1px), var(--rose) calc(2.1rem - 1px) 2.1rem); }
 .paper textarea::placeholder { color: #a88597; font-style: italic; }
-.paper-sign { font-family: var(--font-script); font-size: 32px; color: #c9497a; text-align: end; margin: 18px 0 14px; }
+.paper-sign { font-family: var(--font-script); font-size: 32px; color: #b63c6b; text-align: end; margin: 18px 0 14px; }
 .paper .warn, .paper .error { margin-block-end: 14px; text-align: center; }
 .paper h3 { font-family: var(--font-script); font-weight: 400; font-size: clamp(28px, 7.5vw, 34px); color: var(--rose-deep); margin: 22px 0 4px; }
 .paper .answer { font-size: 19px; line-height: 1.75; white-space: pre-wrap; }
