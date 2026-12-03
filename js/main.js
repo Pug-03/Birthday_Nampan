@@ -57,6 +57,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 function show(id) {
   const next = $(id);
   const prev = document.querySelector(".screen.active");
+  if (prev && prev !== next) haptic(14); // felt on every page change (Android always; iPhone when it follows a tap)
   if (prev && prev !== next && !reduceMotion.matches) {
     // the new page opens as a growing circle from her fingertip, edged with light
     const recent = performance.now() - lastTap.t < 1500;
