@@ -135,6 +135,83 @@
     <p class="note" id="blow-note" hidden></p>
   </section>
 
+  <!-- ============ 4. LETTER TO FUTURE SELF ============ -->
+  <section id="letter" class="screen">
+    <p class="overline" id="env-over">A letter to future you</p>
+
+    <div class="env-stage" id="env-stage">
+      <button class="envelope" id="envelope" aria-label="Open the envelope">
+        <span class="env-back"></span>
+        <span class="env-paper"><span>Dear future me…</span></span>
+        <span class="env-front"></span>
+        <span class="env-flap"></span>
+        <span class="env-seal">♥</span>
+      </button>
+      <p class="hint" id="env-hint">✦ tap to open ✦</p>
+    </div>
+
+    <form class="card paper" id="letter-form" hidden>
+      <h2 class="script-title small">Dear Future Me,</h2>
+      <p class="paper-intro">Today I turn 17. This letter will stay sealed until my 18th birthday, <strong>4 December 2027</strong>. Write it honestly, only you will ever read it.</p>
+
+      <label for="q1">Who I am right now</label>
+      <textarea id="q1" rows="4" placeholder="What I love, what I'm into, how I feel lately…" required></textarea>
+
+      <label for="q2">What I want to achieve this year</label>
+      <textarea id="q2" rows="4" placeholder="My goals, big and small…" required></textarea>
+
+      <label for="q3">My dreams for my life</label>
+      <textarea id="q3" rows="4" placeholder="Where I want to be one day…"></textarea>
+
+      <label for="q4">Something I never want to forget</label>
+      <textarea id="q4" rows="4" placeholder="A moment, a person, a feeling…"></textarea>
+
+      <label for="q5">A message to 18-year-old me</label>
+      <textarea id="q5" rows="4" placeholder="A promise, advice, or just a hello…" required></textarea>
+
+      <p class="paper-sign">— Nampan, age 17</p>
+
+      <p class="warn" id="seal-warn" hidden>Once sealed, this letter can't be changed or opened until 4 December 2027. Ready to seal it?</p>
+      <p class="error" id="letter-error" role="alert" hidden></p>
+      <div class="actions">
+        <button class="btn" type="submit" id="seal-btn">Seal my letter</button>
+        <button class="btn ghost" type="button" id="seal-cancel" hidden>Keep writing</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ 5. SEALED / COUNTDOWN ============ -->
+  <section id="sealed" class="screen">
+    <div class="sealed-inner">
+      <div class="wax" aria-hidden="true">♥</div>
+      <p class="overline" id="sealed-over">Sealed with love</p>
+      <h2 class="script-title" id="sealed-title">See You Next Birthday</h2>
+
+      <div class="card counter" id="counter">
+        <p class="counter-label">Your letter opens in</p>
+        <div class="counter-grid">
+          <div class="unit unit-days"><span id="c-days" class="num">0</span><span class="cap">days</span></div>
+          <div class="unit"><span id="c-hours" class="num">00</span><span class="cap">hours</span></div>
+          <div class="unit"><span id="c-mins" class="num">00</span><span class="cap">minutes</span></div>
+          <div class="unit"><span id="c-secs" class="num">00</span><span class="cap">seconds</span></div>
+        </div>
+        <p class="counter-sub">on 4 December 2027, your 18th birthday</p>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="open-letter" hidden>Open my letter</button>
+        <button class="btn ghost" id="replay">Replay my cake</button>
+      </div>
+      <p class="error" id="sealed-error" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <!-- ============ 6. READ (next year) ============ -->
+  <section id="read" class="screen">
+    <article class="card paper" id="read-body"></article>
+    <button class="btn" id="save-letter" hidden>Save my letter to Photos</button>
+  </section>
+
   <!-- Optional music: drop a file at media/music.m4a -->
   <audio id="bg-music" src="media/music.m4a" loop preload="auto"></audio>
   <button id="music-toggle" class="music-toggle" aria-label="Mute or unmute music" hidden>

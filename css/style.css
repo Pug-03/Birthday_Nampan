@@ -519,6 +519,117 @@ body .script-title.shimmer {
 }
 
 /* ============================================================
+   4. ENVELOPE + LETTER
+   ============================================================ */
+.env-stage { display: flex; flex-direction: column; align-items: center; gap: 26px; perspective: 1000px; }
+.env-stage[hidden] { display: none; }
+.envelope {
+  position: relative; display: block;
+  inline-size: min(80vw, 20rem); aspect-ratio: 3 / 2;
+  border: 0; background: none; cursor: pointer;
+  margin-block-start: 60px;
+  animation: bob 3.4s ease-in-out infinite;
+}
+.envelope > span { position: absolute; inset: 0; border-radius: 12px; }
+.env-back { background: linear-gradient(160deg, var(--rose), #cf6189); box-shadow: 0 20px 40px rgb(124 74 99 / .3); }
+.env-paper {
+  inset: 8px 14px 6px !important;
+  background: var(--paper); border-radius: 8px !important;
+  display: grid; place-items: start center; padding-block-start: 16px;
+  font-family: var(--font-script); font-size: 28px; color: var(--rose);
+  transition: transform 1s cubic-bezier(.3, 1.3, .5, 1) .5s;
+  z-index: 1;
+}
+.env-front {
+  z-index: 2;
+  background: linear-gradient(160deg, var(--pink-300), var(--pink-400));
+  clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+}
+.env-flap {
+  z-index: 3;
+  background: linear-gradient(180deg, var(--pink-200), var(--pink-400));
+  clip-path: polygon(0 0, 100% 0, 50% 58%);
+  transform-origin: top center;
+  transition: transform .8s ease, z-index 0s .4s;
+}
+.env-seal {
+  inset: auto !important; inset-block-start: 44% !important; inset-inline-start: 50% !important;
+  translate: -50% -50%;
+  inline-size: 52px; block-size: 52px; border-radius: 50% !important;
+  display: grid; place-items: center; z-index: 4;
+  font-size: 22px; color: #ffe1ec;
+  background: radial-gradient(circle at 35% 30%, #f08db0, var(--rose-deep) 60%, #8f3d63);
+  box-shadow: 0 4px 10px rgb(124 74 99 / .45);
+  transition: opacity .3s, transform .3s;
+}
+.envelope.open { animation: none; cursor: default; }
+.envelope.open .env-flap { transform: rotateX(180deg); z-index: 0; }
+.envelope.open .env-seal { opacity: 0; transform: scale(1.6); }
+.envelope.open .env-paper { transform: translateY(-58%); }
+.envelope.stamp .env-seal { animation: stampDown .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes stampDown { from { transform: scale(2.6); opacity: 0; } }
+.envelope.fly-away { animation: flyAway 1.4s cubic-bezier(.5, 0, .7, .4) forwards; }
+@keyframes flyAway {
+  30%  { transform: translateY(10px) rotate(-3deg); }
+  100% { transform: translateY(-85dvh) rotate(8deg) scale(.35); opacity: 0; }
+}
+.env-stage.leave { animation: leave .6s ease forwards; }
+@keyframes leave { to { opacity: 0; transform: scale(1.2) translateY(-20px); } }
+
+.paper {
+  inline-size: min(100%, 36rem);
+  text-align: start;
+  background: rgb(255 250 252 / .92);
+}
+.paper.unfold { animation: unfold .9s cubic-bezier(.2, .9, .3, 1.1) both; transform-origin: top; }
+@keyframes unfold { from { opacity: 0; transform: scaleY(.2) translateY(-30px); } }
+.paper.fold { animation: fold .7s ease-in forwards; transform-origin: top; }
+@keyframes fold { to { opacity: 0; transform: scaleY(.1) translateY(40px); } }
+.paper .script-title { text-align: center; margin-block-end: 8px; }
+.paper-intro { font-size: 18px; color: var(--plum); text-align: center; margin-block-end: 6px; }
+.paper label { display: block; font-family: var(--font-script); font-size: clamp(28px, 7.5vw, 34px); color: var(--rose-deep); margin: 22px 0 4px; line-height: 1.1; }
+.paper textarea {
+  /* no box: just ruled lines that keep growing as she writes */
+  display: block; inline-size: 100%;
+  field-sizing: content;
+  min-block-size: calc(2.1rem * 3 + 4px);
+  overflow: hidden; resize: none;
+  font-family: var(--font-serif); font-size: 19px; line-height: 2.1rem; color: var(--ink);
+  border: 0; border-radius: 0; padding: 2px 4px;
+  background: repeating-linear-gradient(transparent 0 calc(2.1rem - 1px), var(--pink-200) calc(2.1rem - 1px) 2.1rem) 0 2px / 100% 2.1rem;
+}
+.paper textarea:focus-visible { outline: 0; background-image: repeating-linear-gradient(transparent 0 calc(2.1rem - 1px), var(--rose) calc(2.1rem - 1px) 2.1rem); }
+.paper textarea::placeholder { color: #a88597; font-style: italic; }
+.paper-sign { font-family: var(--font-script); font-size: 32px; color: #c9497a; text-align: end; margin: 18px 0 14px; }
+.paper .warn, .paper .error { margin-block-end: 14px; text-align: center; }
+.paper h3 { font-family: var(--font-script); font-weight: 400; font-size: clamp(28px, 7.5vw, 34px); color: var(--rose-deep); margin: 22px 0 4px; }
+.paper .answer { font-size: 19px; line-height: 1.75; white-space: pre-wrap; }
+
+/* ============================================================
+   5. SEALED / COUNTDOWN
+   ============================================================ */
+.sealed-inner { inline-size: min(100%, 38rem); display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.wax {
+  inline-size: 84px; block-size: 84px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 36px; color: #ffe1ec;
+  background: radial-gradient(circle at 35% 30%, #f08db0, var(--rose-deep) 60%, #8f3d63);
+  box-shadow: 0 8px 20px rgb(124 74 99 / .4);
+  animation: stampDown .7s cubic-bezier(.3, 1.6, .5, 1) both, heartbeat 2.6s ease-in-out 1s infinite;
+}
+@keyframes heartbeat { 0%, 42%, 100% { transform: scale(1); } 10%, 30% { transform: scale(1.06); } 20% { transform: scale(1); } }
+.counter { inline-size: 100%; }
+.counter-label { font-size: clamp(17px, 4vw, 20px); color: var(--plum); margin-block-end: 18px; letter-spacing: .08em; }
+.counter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 10px; }
+.unit { display: flex; flex-direction: column; align-items: center; }
+.unit-days { grid-column: 1 / -1; }
+.num { font-family: var(--font-num); font-weight: 700; color: var(--rose); line-height: 1; font-variant-numeric: tabular-nums; font-size: clamp(26px, 7vw, 34px); }
+.unit-days .num { font-size: clamp(64px, 20vw, 104px); text-shadow: 0 6px 26px rgb(231 119 155 / .35); }
+.num.pop { animation: pop .5s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes pop { 35% { transform: translateY(-5px) scale(1.22); color: var(--pink-400); } }
+.cap { margin-block-start: 6px; font-size: clamp(12px, 2.8vw, 14px); letter-spacing: .22em; text-transform: uppercase; color: var(--plum); }
+.counter-sub { margin-block-start: 20px; font-style: italic; font-size: clamp(16px, 3.8vw, 18px); color: var(--plum); }
+
+/* ============================================================
    BURSTS (same recipe as 3 months)
    ============================================================ */
 .flash {

@@ -703,3 +703,207 @@ $("to-letter").addEventListener("click", () => {
   if (replayMode) showSealed(false);
   else startLetter();
 });
+
+/* ============================================================
+   4. Letter to future self
+   ============================================================ */
+const envelope = $("envelope");
+const form = $("letter-form");
+let confirming = false;
+
+// keep a draft on this phone so nothing is lost if the page closes before sealing
+const DRAFT_KEY = "nampan-letter-draft";
+const fields = ["q1", "q2", "q3", "q4", "q5"];
+function saveDraft() {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(Object.fromEntries(fields.map((id) => [id, $(id).value])))); } catch {}
+}
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}");
+    fields.forEach((id) => { if (d[id]) $(id).value = d[id]; });
+  } catch {}
+}
+fields.forEach((id) => $(id).addEventListener("input", saveDraft));
+
+function startLetter() {
+  loadDraft();
+  show("letter");
+}
+
+envelope.addEventListener("click", async () => {
+  if (envelope.classList.contains("open") || phase === "sealing") return;
+  envelope.classList.add("open");
+  $("env-hint").hidden = true;
+  heartBurst(40);
+  await wait(1700);
+  $("env-stage").classList.add("leave");
+  await wait(600);
+  $("env-stage").hidden = true;
+  $("env-over").textContent = "Written on your 17th birthday";
+  form.hidden = false;
+  form.classList.add("unfold");
+});
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!confirming) {
+    confirming = true;
+    $("seal-warn").hidden = false;
+    $("seal-cancel").hidden = false;
+    $("seal-btn").textContent = "Yes, seal it ♡";
+    $("seal-warn").scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  const btn = $("seal-btn");
+  btn.disabled = true;
+  btn.textContent = "Sealing…";
+  $("letter-error").hidden = true;
+  try {
+    await store.seal({
+      who: $("q1").value.trim(),
+      goals: $("q2").value.trim(),
+      dreams: $("q3").value.trim(),
+      remember: $("q4").value.trim(),
+      message: $("q5").value.trim(),
+    });
+  } catch (err) {
+    console.error(err);
+    $("letter-error").textContent = "Couldn't save your letter. Check the internet and try again — nothing was lost.";
+    $("letter-error").hidden = false;
+    btn.disabled = false;
+    btn.textContent = "Try sealing again";
+    return;
+  }
+  try { localStorage.removeItem(DRAFT_KEY); } catch {}
+  await sealAnimation();
+  showSealed(true);
+});
+
+$("seal-cancel").addEventListener("click", () => {
+  confirming = false;
+  $("seal-warn").hidden = true;
+  $("seal-cancel").hidden = true;
+  $("seal-btn").textContent = "Seal my letter";
+});
+
+async function sealAnimation() {
+  phase = "sealing";
+  form.classList.remove("unfold");
+  form.classList.add("fold");
+  await wait(700);
+  form.hidden = true;
+  window.scrollTo(0, 0);
+  $("env-over").textContent = "Sealing it with love";
+  const stage = $("env-stage");
+  stage.classList.remove("leave");
+  stage.hidden = false;
+  await wait(500);
+  envelope.classList.remove("open"); // paper slides in, flap closes
+  await wait(1300);
+  envelope.classList.add("stamp");
+  heartBurst(40);
+  await wait(900);
+  envelope.classList.add("fly-away");
+  await wait(1400);
+}
+
+/* ============================================================
+   5. Sealed / countdown / open
+   ============================================================ */
+let countdownTimer;
+function showSealed(justSealed) {
+  show("sealed");
+  replayMode = true;
+  if (justSealed) grandReveal();
+  const els = { d: $("c-days"), h: $("c-hours"), m: $("c-mins"), s: $("c-secs") };
+  const bump = (el, val) => {
+    if (el.textContent === val) return;
+    el.textContent = val;
+    el.classList.remove("pop");
+    void el.offsetWidth;
+    el.classList.add("pop");
+  };
+  const tick = () => {
+    let diff = Math.floor((UNLOCK_AT.getTime() - Date.now()) / 1000);
+    if (diff <= 0) {
+      clearInterval(countdownTimer);
+      $("counter").hidden = true;
+      $("sealed-over").textContent = "Your letter is ready";
+      $("sealed-title").textContent = "Happy 18th Birthday!";
+      popIn($("open-letter"));
+      return;
+    }
+    const d = Math.floor(diff / 86400); diff -= d * 86400;
+    const h = Math.floor(diff / 3600); diff -= h * 3600;
+    const m = Math.floor(diff / 60);
+    const s = diff - m * 60;
+    els.d.textContent = d;
+    bump(els.h, String(h).padStart(2, "0"));
+    bump(els.m, String(m).padStart(2, "0"));
+    bump(els.s, String(s).padStart(2, "0"));
+  };
+  clearInterval(countdownTimer);
+  tick();
+  countdownTimer = setInterval(tick, 1000);
+}
+
+$("replay").addEventListener("click", () => { replayMode = true; startCake(); });
+
+$("open-letter").addEventListener("click", async () => {
+  $("sealed-error").hidden = true;
+  const btn = $("open-letter");
+  btn.disabled = true;
+  try {
+    const { answers: a, sealedAt } = await store.read();
+    const body = $("read-body");
+    body.replaceChildren();
+    const h = document.createElement("h2");
+    h.className = "script-title small";
+    h.textContent = "Dear Future Me,";
+    const intro = document.createElement("p");
+    intro.className = "paper-intro";
+    intro.textContent = `Written on ${sealedAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, when I turned 17.`;
+    body.append(h, intro);
+    [
+      ["Who I was", a.who],
+      ["What I wanted to achieve", a.goals],
+      ["My dreams", a.dreams],
+      ["What I never wanted to forget", a.remember],
+      ["My message to you", a.message],
+    ].filter(([, t]) => t).forEach(([title, text]) => {
+      const h3 = document.createElement("h3");
+      h3.textContent = title;
+      const p = document.createElement("p");
+      p.className = "answer";
+      p.textContent = text; // plain text only, never HTML
+      body.append(h3, p);
+    });
+    const sign = document.createElement("p");
+    sign.className = "paper-sign";
+    sign.textContent = "— Nampan, age 17";
+    body.append(sign);
+    show("read");
+    grandReveal();
+  } catch (err) {
+    console.error(err);
+    $("sealed-error").textContent = "Your letter isn't ready yet, or the internet dropped. Try again in a moment.";
+    $("sealed-error").hidden = false;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ============================================================
+   Writing lines grow with the text (fallback for browsers
+   without CSS field-sizing, e.g. older iPhones)
+   ============================================================ */
+if (!(window.CSS && CSS.supports("field-sizing", "content"))) {
+  const grow = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+  document.querySelectorAll(".paper textarea").forEach((ta) => {
+    ta.addEventListener("input", () => grow(ta));
+    new ResizeObserver(() => grow(ta)).observe(ta.parentElement);
+  });
+  const regrowAll = () => document.querySelectorAll(".paper textarea").forEach(grow);
+  $("letter-form").addEventListener("animationend", regrowAll);
+  window.__regrow = regrowAll;
+}
