@@ -14,6 +14,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function show(id) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
   window.scrollTo(0, 0);
+  if (typeof setAmbient === "function") setAmbient(id);
 }
 
 /* ============================================================
@@ -24,23 +25,48 @@ const SYMBOLS = ["♡", "❤", "✿", "✦", "❀", "♥"].map((s) => s + TEXT_S
 const particleLayer = $("particles");
 const burstLayer = $("particles-front");
 
+// each screen gets its own atmosphere instead of the same rising hearts everywhere
+const AMBIENT = {
+  gate:   { motion: "up",      every: 420, size: [12, 34], dur: [9, 17],  icons: ["♡", "❤", "♥"],           colors: ["#ff8fb8", "#e7779b", "#ffaecd"] },
+  card:   { motion: "twinkle", every: 260, size: [8, 22],  dur: [2.2, 4], icons: ["✦", "✧", "⋆", "★"],       colors: ["#e8b96a", "#f7d9a0", "#ffffff", "#ff8fb8"] },
+  cake:   { motion: "bokeh",   every: 380, size: [14, 46], dur: [7, 12],  icons: ["●"],                       colors: ["#ffd1e3", "#f7d9a0", "#ffffff", "#ffc9dd"] },
+  letter: { motion: "fall",    every: 380, size: [14, 28], dur: [8, 14],  icons: ["❀", "✿", "❁"],             colors: ["#ff8fb8", "#ffaecd", "#e7779b", "#ffd1e3"] },
+  sealed: { motion: "twinkle", every: 300, size: [8, 20],  dur: [2.5, 4.5], icons: ["✦", "✧", "⋆"],          colors: ["#c7a6e8", "#f7d9a0", "#ffffff", "#ff8fb8"] },
+  read:   { motion: "fall",    every: 520, size: [12, 26], dur: [9, 15],  icons: ["♡", "❀", "✿"],             colors: ["#ff8fb8", "#e7779b", "#f7d9a0"] },
+};
+let ambient = AMBIENT.gate;
+let ambientTimer = 0;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pickOne = (arr) => arr[(Math.random() * arr.length) | 0];
+
 function spawnParticle() {
+  const a = ambient;
   const p = document.createElement("span");
-  p.className = "particle";
-  p.textContent = SYMBOLS[(Math.random() * SYMBOLS.length) | 0];
+  p.className = "particle " + a.motion;
+  p.textContent = pickOne(a.icons) + TEXT_STYLE;
+  p.style.color = pickOne(a.colors);
   p.style.left = Math.random() * 100 + "vw";
-  p.style.fontSize = 12 + Math.random() * 22 + "px";
-  p.style.setProperty("--drift", Math.random() * 160 - 80 + "px");
-  p.style.setProperty("--max-opacity", (0.4 + Math.random() * 0.5).toFixed(2));
-  const dur = 9 + Math.random() * 8;
+  if (a.motion === "twinkle") p.style.top = Math.random() * 100 + "dvh";
+  if (a.motion === "bokeh") p.style.filter = `blur(${rnd(1, 4).toFixed(1)}px)`;
+  p.style.fontSize = rnd(...a.size) + "px";
+  p.style.setProperty("--drift", rnd(-80, 80) + "px");
+  p.style.setProperty("--max-opacity", rnd(a.motion === "bokeh" ? 0.25 : 0.4, a.motion === "bokeh" ? 0.55 : 0.9).toFixed(2));
+  const dur = rnd(...a.dur);
   p.style.animationDuration = dur + "s";
   particleLayer.appendChild(p);
   setTimeout(() => p.remove(), dur * 1000 + 200);
 }
-setInterval(spawnParticle, 420);
-for (let i = 0; i < 14; i++) setTimeout(spawnParticle, i * 200);
+function setAmbient(id) {
+  const next = AMBIENT[id] || AMBIENT.gate;
+  if (next === ambient && ambientTimer) return;
+  ambient = next;
+  clearInterval(ambientTimer);
+  ambientTimer = setInterval(spawnParticle, ambient.every);
+  for (let i = 0; i < 10; i++) setTimeout(spawnParticle, i * 150);
+}
+setAmbient("gate");
 
-function grandReveal() {
+function grandReveal(icons = ["♡", "❤", "✦", "✿", "❀", "★"], colors = ["#ff8fb8", "#e7779b", "#f7d9a0", "#ffaecd", "#ffffff"]) {
   const flash = document.createElement("div");
   flash.className = "flash";
   document.body.appendChild(flash);
@@ -57,8 +83,8 @@ function grandReveal() {
     }, r * 150);
   }
 
-  const COLORS = ["#ff8fb8", "#e7779b", "#f7d9a0", "#ffaecd", "#ffffff"];
-  const ICONS = ["♡", "❤", "✦", "✿", "❀", "★"].map((s) => s + TEXT_STYLE);
+  const COLORS = colors;
+  const ICONS = icons.map((s) => s + TEXT_STYLE);
   const reach = Math.max(innerWidth, innerHeight) * 0.62;
   const spawn = (i, total, spread) => {
     const c = document.createElement("span");
@@ -78,6 +104,46 @@ function grandReveal() {
   };
   for (let i = 0; i < 160; i++) spawn(i, 160, 0.5);
   setTimeout(() => { for (let i = 0; i < 120; i++) spawn(i + Math.random(), 120, 0.9); }, 260);
+}
+
+// a burst of petals drifting down from the top, for the letter
+function petalShower(count = 50) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const p = document.createElement("span");
+      p.className = "particle fall";
+      p.textContent = pickOne(["❀", "✿", "❁"]) + TEXT_STYLE;
+      p.style.color = pickOne(["#ff8fb8", "#e7779b", "#ffc9dd", "#f7d9a0"]);
+      p.style.left = rnd(5, 95) + "vw";
+      p.style.fontSize = rnd(16, 34) + "px";
+      p.style.setProperty("--drift", rnd(-120, 120) + "px");
+      p.style.setProperty("--max-opacity", "0.95");
+      const dur = rnd(3.5, 6.5);
+      p.style.animationDuration = dur + "s";
+      burstLayer.appendChild(p);
+      setTimeout(() => p.remove(), dur * 1000 + 200);
+    }, i * 30);
+  }
+}
+
+// golden stars that twinkle in place around a point
+function starBurst(count = 40, cx = innerWidth / 2, cy = innerHeight / 2, spread = 200) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const p = document.createElement("span");
+      p.className = "particle twinkle";
+      p.textContent = pickOne(["✦", "✧", "★"]) + TEXT_STYLE;
+      p.style.color = pickOne(["#e8b96a", "#f7d9a0", "#ffffff", "#ff8fb8"]);
+      p.style.left = cx + rnd(-spread, spread) + "px";
+      p.style.top = cy + rnd(-spread * 0.8, spread * 0.8) + "px";
+      p.style.fontSize = rnd(12, 30) + "px";
+      p.style.setProperty("--max-opacity", "1");
+      const dur = rnd(1.2, 2.4);
+      p.style.animationDuration = dur + "s";
+      burstLayer.appendChild(p);
+      setTimeout(() => p.remove(), dur * 1000 + 200);
+    }, i * 25);
+  }
 }
 
 function heartBurst(count = 90) {
@@ -407,7 +473,7 @@ book.addEventListener("click", () => {
     const r = book.getBoundingClientRect();
     setTimeout(() => {
       for (let i = 0; i < 3; i++) setTimeout(() => fx.burstAt(r.left + r.width * (0.2 + i * 0.3), r.top + r.height * 0.15), i * 220);
-      heartBurst(60);
+      starBurst(60, r.left + r.width / 2, r.top + r.height / 2, r.width * 0.8);
     }, 500);
   }, 380);
   // reveal both buttons together so nothing jumps sideways
@@ -734,7 +800,7 @@ envelope.addEventListener("click", async () => {
   if (envelope.classList.contains("open") || phase === "sealing") return;
   envelope.classList.add("open");
   $("env-hint").hidden = true;
-  heartBurst(40);
+  petalShower(50);
   await wait(1700);
   $("env-stage").classList.add("leave");
   await wait(600);
@@ -801,7 +867,7 @@ async function sealAnimation() {
   envelope.classList.remove("open"); // paper slides in, flap closes
   await wait(1300);
   envelope.classList.add("stamp");
-  heartBurst(40);
+  { const r = envelope.getBoundingClientRect(); starBurst(36, r.left + r.width / 2, r.top + r.height / 2, r.width * 0.6); };
   await wait(900);
   envelope.classList.add("fly-away");
   await wait(1400);
@@ -814,7 +880,7 @@ let countdownTimer;
 function showSealed(justSealed) {
   show("sealed");
   replayMode = true;
-  if (justSealed) grandReveal();
+  if (justSealed) grandReveal(["✦", "✧", "★", "⋆"], ["#c7a6e8", "#f7d9a0", "#e8b96a", "#ffffff", "#ff8fb8"]);
   const els = { d: $("c-days"), h: $("c-hours"), m: $("c-mins"), s: $("c-secs") };
   const bump = (el, val) => {
     if (el.textContent === val) return;
@@ -883,7 +949,7 @@ $("open-letter").addEventListener("click", async () => {
     sign.textContent = "— Nampan, age 17";
     body.append(sign);
     show("read");
-    grandReveal();
+    grandReveal(["❀", "✿", "♡", "❁"], ["#ff8fb8", "#e7779b", "#f7d9a0", "#ffc9dd", "#ffffff"]);
   } catch (err) {
     console.error(err);
     $("sealed-error").textContent = "Your letter isn't ready yet, or the internet dropped. Try again in a moment.";

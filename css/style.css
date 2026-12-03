@@ -50,6 +50,29 @@ p { text-wrap: pretty; }
   animation: floatUp linear forwards;
   user-select: none;
 }
+/* falling petals */
+.particle.fall { bottom: auto; top: -50px; animation-name: fallDown; animation-timing-function: ease-in-out; }
+@keyframes fallDown {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  10%  { opacity: var(--max-opacity, .8); }
+  35%  { transform: translate(calc(var(--drift, 40px) * .6), 35dvh) rotate(140deg); }
+  65%  { transform: translate(calc(var(--drift, 40px) * -.4), 70dvh) rotate(260deg); }
+  90%  { opacity: var(--max-opacity, .8); }
+  100% { opacity: 0; transform: translate(var(--drift, 40px), 110dvh) rotate(380deg); }
+}
+/* stars twinkling in place */
+.particle.twinkle { bottom: auto; animation-name: twinkle; animation-timing-function: ease-in-out; }
+@keyframes twinkle {
+  0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); }
+  50%      { opacity: var(--max-opacity, .9); transform: scale(1) rotate(45deg); }
+}
+/* soft out-of-focus lights drifting slowly */
+.particle.bokeh { animation-name: bokehRise; animation-timing-function: ease-in-out; }
+@keyframes bokehRise {
+  0%   { opacity: 0; transform: translate(0, 0) scale(.8); }
+  20%, 80% { opacity: var(--max-opacity, .5); }
+  100% { opacity: 0; transform: translate(var(--drift, 30px), -60dvh) scale(1.2); }
+}
 @keyframes floatUp {
   0%   { opacity: 0; transform: translateY(0) translateX(0) rotate(0deg) scale(.6); }
   10%  { opacity: var(--max-opacity, .8); }
