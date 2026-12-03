@@ -8,6 +8,13 @@ const UNLOCK_AT = new Date("2027-12-03T17:00:00Z"); // 4 Dec 2027, 00:00 Bangkok
 const WISH_MS = 6000;
 const LOCAL_KEY = "nampan-letter-2026";
 
+// Testing helper: open the site with ?reset to wipe the letter and draft
+// stored in THIS browser (Firebase data is never touched).
+if (new URLSearchParams(location.search).has("reset")) {
+  try { localStorage.removeItem(LOCAL_KEY); localStorage.removeItem("nampan-letter-draft"); } catch {}
+  history.replaceState(null, "", location.pathname);
+}
+
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 

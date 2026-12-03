@@ -17,6 +17,8 @@ python3 -m http.server 8765
 ```
 Then open http://localhost:8765
 
+To clear a test letter and draft saved in this browser, open http://localhost:8765/?reset (it never touches Firebase).
+
 **Shaking only works on a real iPhone over HTTPS**, so it has to be deployed to Vercel before you can test it.
 
 ## What to edit
